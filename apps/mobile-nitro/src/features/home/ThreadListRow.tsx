@@ -8,7 +8,12 @@ import {
   threadRuntimeCanArchive,
   workingDurationShownMs,
 } from "@t3tools/client-runtime/state/models";
-import { threadMovingLabel } from "@t3tools/client-runtime/handoff-request";
+import {
+  handoffMenuEntries,
+  handoffMenuTarget,
+  type HandoffTarget,
+  threadMovingLabel,
+} from "@t3tools/client-runtime/handoff-request";
 import {
   threadCanChangeProject,
   threadCanStartHandoff,
@@ -74,7 +79,7 @@ import { type MessageResolver, useMessages } from "../../i18n/messages.ts";
 import { selectSplitDetail, useSplitRole } from "../../navigation/splitView.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { beginNewChat, updateNewChat } from "../../state/newChat.ts";
-import { threadHandoffEnvironment } from "../../state/peerLinks.ts";
+import { readHandoffTargets, threadHandoffEnvironment } from "../../state/peerLinks.ts";
 import { projectEnvironment } from "../../state/projects.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
@@ -1321,6 +1326,15 @@ function ThreadListRowView(props: ThreadRowData) {
     id: string,
     displayedPresets: RowSnoozePresets,
   ): void | Promise<boolean> => {
+    const handoffTarget = handoffMenuTarget(id);
+    if (handoffTarget !== undefined) {
+      navigation.push("ThreadHandoff", {
+        environmentId: thread.environmentId,
+        threadId: thread.id,
+        ...(handoffTarget === null ? {} : { target: handoffTarget }),
+      });
+      return;
+    }
     switch (id) {
       case "select":
         context.onStartMultiSelect(thread);
@@ -1401,12 +1415,6 @@ function ThreadListRowView(props: ThreadRowData) {
           mode: "project",
         });
         return;
-      case "continue-elsewhere":
-        navigation.push("ThreadHandoff", {
-          environmentId: thread.environmentId,
-          threadId: thread.id,
-        });
-        return;
       case "turn-into-project":
         void Actions.turnThreadIntoProject(thread);
         return;
@@ -1482,6 +1490,9 @@ function ThreadListRowView(props: ThreadRowData) {
       thread.archivedAt === null;
     const canContinueElsewhere =
       handoffPermitted && offersLinkedEnvironments(config) && threadCanStartHandoff(thread.handoff);
+    const handoffTargets = canContinueElsewhere
+      ? readHandoffTargets(thread.environmentId)
+      : undefined;
     const canGroupThreads = canOperate && config?.settings.threadGroupsEnabled === true;
     const threadGroups = canGroupThreads
       ? appAtomRegistry.get(environmentThreadShells.listedThreadGroupsAtom)
@@ -1500,6 +1511,7 @@ function ThreadListRowView(props: ThreadRowData) {
       canShareWithGuest: canShareWithGuest(sharePermitted, config),
       canMoveWorkspace,
       canContinueElsewhere,
+      handoffTargets,
       canTurnIntoProject:
         thread.lineage.sideChat !== true &&
         thread.worktreePath !== null &&
@@ -1984,6 +1996,8 @@ function threadRowMenu(input: {
   readonly canShareWithGuest: boolean;
   readonly canMoveWorkspace: boolean;
   readonly canContinueElsewhere: boolean;
+  /** The linked machines to name, if any. */
+  readonly handoffTargets: ReadonlyArray<HandoffTarget> | undefined;
   readonly canTurnIntoProject: boolean;
   readonly canGroupThreads: boolean;
   readonly threadGroups: ReadonlyArray<ThreadGroup>;
@@ -2152,13 +2166,9 @@ function threadRowMenu(input: {
   ];
   const handOff: RowMenuAction[] = [
     ...(input.canContinueElsewhere
-      ? [
-          {
-            id: "continue-elsewhere",
-            title: m(msg("Continue on another machine")),
-            image: "arrow.up.right",
-          },
-        ]
+      ? handoffMenuEntries(input.handoffTargets, input.canShareWithGuest, m).map(
+          ({ id, label }) => ({ id, title: label, image: "arrow.up.right" }),
+        )
       : []),
     ...(input.canShareWithGuest
       ? [{ id: "share-guest", title: m(msg("Share with guest")), image: "person.badge.plus" }]

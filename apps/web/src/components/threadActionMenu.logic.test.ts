@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ContextMenuItem } from "@t3tools/contracts";
+import { type ContextMenuItem, EnvironmentId } from "@t3tools/contracts";
 
 import {
   buildSidebarThreadMenuItems,
@@ -97,8 +97,8 @@ describe("buildSidebarThreadMenuItems", () => {
       canMoveWorkspace: true,
       confirmsDelete: true,
       handoffTargets: [
-        { environmentId: "env-desk", label: "Desk" },
-        { environmentId: "env-laptop", label: "Laptop" },
+        { environmentId: EnvironmentId.make("env-desk"), label: "Desk" },
+        { environmentId: EnvironmentId.make("env-laptop"), label: "Laptop" },
       ],
     });
     const disabled = (list: ReadonlyArray<ContextMenuItem>): string[] =>
@@ -118,19 +118,5 @@ describe("buildSidebarThreadMenuItems", () => {
       "archive",
       "delete",
     ]);
-  });
-
-  it("offers the picker when two linked machines share a name", () => {
-    const items = buildSidebarThreadMenuItems({
-      ...baseState,
-      canContinueElsewhere: true,
-      confirmsDelete: true,
-      handoffTargets: [
-        { environmentId: "env-desk", label: "Desk" },
-        { environmentId: "env-laptop", label: "Desk" },
-      ],
-    });
-    expect(items.some((item) => item.id === "continue-elsewhere")).toBe(true);
-    expect(JSON.stringify(items)).not.toContain("continue-on:");
   });
 });

@@ -7,6 +7,8 @@ import type {
   OrchestrationV2TurnItem,
   PeerLinkCreateInput,
   PeerLinkName,
+  ProjectId,
+  ThreadHandoffOption,
 } from "@t3tools/contracts";
 import * as Result from "effect/Result";
 
@@ -111,6 +113,140 @@ export function handoffMachine(
   const choices = linked.length > 0 ? linked : machines;
   return choices.length === 1 ? choices[0] : undefined;
 }
+
+/** What the thread's machine said about the chosen one, and what the move still needs. */
+export interface HandoffCheck {
+  readonly option: ThreadHandoffOption | undefined;
+  readonly checking: boolean;
+  /** The project the agent named, which holds only for the machine it suggested. */
+  readonly suggestedProject: ProjectId | undefined;
+  readonly needsProject: boolean;
+}
+
+export function handoffCheck(input: {
+  readonly chosen: HandoffMachine | undefined;
+  readonly answer: {
+    readonly options: ReadonlyArray<ThreadHandoffOption>;
+    readonly scratch?: boolean | undefined;
+  } | null;
+  readonly request: Pick<HandoffRequestItem, "environmentId" | "projectId"> | undefined;
+}): HandoffCheck {
+  const { chosen, answer, request } = input;
+  const option = answer?.options.find(
+    (candidate) => candidate.environmentId === chosen?.environmentId,
+  );
+  const suggestedProject =
+    chosen !== undefined && chosen.environmentId === request?.environmentId
+      ? request.projectId
+      : undefined;
+  return {
+    option,
+    // An answer from before the machine was linked has no option for it; a new one is on its way.
+    checking: answer === null || (chosen?.toLink === null && option === undefined),
+    suggestedProject,
+    needsProject:
+      answer !== null &&
+      suggestedProject === undefined &&
+      (chosen?.toLink ? answer.scratch !== true : option?.projectSelectionRequired === true),
+  };
+}
+
+/** Whether the move can start, what to say about the chosen machine, and what the button does. */
+export function handoffAction(
+  input: {
+    readonly chosen: HandoffMachine | undefined;
+    readonly check: HandoffCheck;
+    /** Asking about the machine failed; the caller shows why. */
+    readonly failed: boolean;
+    readonly project: {
+      readonly projectId: ProjectId | undefined;
+      readonly canClone: boolean;
+      readonly canPick: boolean;
+    };
+    /** The thread still works, so the move waits. */
+    readonly waits: boolean;
+  },
+  resolve: M = mSource,
+): {
+  readonly ready: boolean;
+  readonly note: string | null;
+  readonly label: string;
+  readonly projectId: ProjectId | undefined;
+} {
+  const { chosen, check, project } = input;
+  const reason = check.option?.reason ?? null;
+  const ready =
+    chosen !== undefined &&
+    !check.checking &&
+    (check.needsProject
+      ? project.projectId !== undefined || project.canClone
+      : reason === null ||
+        (check.suggestedProject !== undefined && check.option?.projectSelectionRequired === true));
+  return {
+    ready,
+    note:
+      chosen === undefined
+        ? null
+        : check.checking
+          ? input.failed
+            ? null
+            : resolve(msg`Checking ${{ machine: chosen.label }}…`)
+          : reason !== null && (!ready || project.canClone)
+            ? reason
+            : !ready && !project.canPick
+              ? resolve(msg("No project is available on this machine."))
+              : input.waits
+                ? resolve(msg("The thread is working. It moves once that work finishes."))
+                : null,
+    label: project.canClone
+      ? resolve(msg("Add project and move"))
+      : chosen === undefined
+        ? resolve(msg("Move thread"))
+        : chosen.toLink !== null
+          ? resolve(msg("Link and move"))
+          : resolve(msg`Move to ${{ machine: chosen.label }}`),
+    projectId: project.projectId ?? check.suggestedProject ?? check.option?.projectId ?? undefined,
+  };
+}
+
+export type HandoffTarget = Pick<HandoffMachine, "environmentId" | "label">;
+
+/** Past this many machines, the picker's list reads better than a menu. */
+const MAX_NAMED_HANDOFF_TARGETS = 8;
+
+/** The machines a thread menu names, or null to offer the picker: with none, too many, or two alike. */
+export function namedHandoffTargets(
+  targets: ReadonlyArray<HandoffTarget>,
+): ReadonlyArray<HandoffTarget> | null {
+  if (targets.length === 0 || targets.length > MAX_NAMED_HANDOFF_TARGETS) return null;
+  return new Set(targets.map((target) => target.label)).size === targets.length ? targets : null;
+}
+
+const TARGET_ACTION = "continue-on:";
+export type HandoffMenuId = "continue-elsewhere" | `${typeof TARGET_ACTION}${string}`;
+
+/** A thread menu's entries for moving: the linked machines by name, or the picker. */
+export const handoffMenuEntries = (
+  targets: ReadonlyArray<HandoffTarget> | null | undefined,
+  /** Other entries share its submenu. Alone, a machine's name needs a verb. */
+  grouped: boolean,
+  resolve: M = mSource,
+): ReadonlyArray<{ readonly id: HandoffMenuId; readonly label: string }> =>
+  targets
+    ? targets.map(({ environmentId, label }) => ({
+        id: `${TARGET_ACTION}${environmentId}` as const,
+        label:
+          grouped || targets.length > 1 ? label : resolve(msg`Continue on ${{ machine: label }}…`),
+      }))
+    : [{ id: "continue-elsewhere", label: resolve(msg("Continue on another machine…")) }];
+
+/** Which machine a menu entry moves to: null for the picker, undefined for any other entry. */
+export const handoffMenuTarget = (id: string): EnvironmentId | null | undefined =>
+  id === "continue-elsewhere"
+    ? null
+    : id.startsWith(TARGET_ACTION)
+      ? (id.slice(TARGET_ACTION.length) as EnvironmentId)
+      : undefined;
 
 /** Links the thread's machine to `machine` ahead of its move. Null once linked, else why not. */
 export async function linkForHandoff(

@@ -183,6 +183,7 @@ import {
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
+import { handoffMenuTarget } from "@t3tools/client-runtime/handoff-request";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { canMoveThreadWorkspace, openThreadWorkspaceDialog } from "../state/threadWorkspace";
 import {
@@ -3396,7 +3397,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           threadCanStartHandoff(thread.handoff) && readCanMoveThreads(threadRef.environmentId);
         const handoffTargets = canContinueElsewhere
           ? readHandoffTargets(threadRef.environmentId)
-          : [];
+          : undefined;
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
             buildSidebarThreadMenuItems(
@@ -3467,11 +3468,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           if (preset) attemptSnooze(threadRef, preset);
           return;
         }
-        const handoffTarget = handoffTargets.find(
-          (target) => clicked.value === `continue-on:${target.environmentId}`,
-        );
-        if (handoffTarget) {
-          openThreadHandoffDialog(threadRef, handoffTarget.environmentId);
+        const handoffTarget = handoffMenuTarget(clicked.value);
+        if (handoffTarget !== undefined) {
+          openThreadHandoffDialog(threadRef, handoffTarget ?? undefined);
           return;
         }
         switch (clicked.value) {
@@ -3528,9 +3527,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "move-workspace":
             openThreadWorkspaceDialog(threadRef, "project");
-            return;
-          case "continue-elsewhere":
-            openThreadHandoffDialog(threadRef);
             return;
           case "regenerate-title": {
             if (isRegeneratingTitle) return;

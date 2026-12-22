@@ -39,7 +39,12 @@ import {
 } from "@t3tools/contracts";
 import { toServerClock } from "@t3tools/client-runtime/clock";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { threadMovingLabel } from "@t3tools/client-runtime/handoff-request";
+import {
+  handoffMenuEntries,
+  handoffMenuTarget,
+  type HandoffTarget,
+  threadMovingLabel,
+} from "@t3tools/client-runtime/handoff-request";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { canMarkThreadUnread } from "@t3tools/client-runtime/state/thread-selection";
@@ -1490,6 +1495,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   readonly triageOnly: boolean;
   readonly canShareWithGuest: boolean;
   readonly canMoveThreads: boolean;
+  /** The linked machines the menu names, if any. */
+  readonly handoffTargets?: ReadonlyArray<HandoffTarget> | undefined;
   /** The thread's machine has Thread groups on and this connection may change its threads. */
   readonly canGroupThreads?: boolean;
   /** The listed groups by name, for Add to group. */
@@ -1968,13 +1975,11 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     ];
     const handOffActions: MenuAction[] = [
       ...(canContinueElsewhere
-        ? [
-            {
-              id: "continue-elsewhere",
-              title: gt`Continue on another machine`,
-              image: "arrow.up.right",
-            } satisfies MenuAction,
-          ]
+        ? handoffMenuEntries(props.handoffTargets, canShareWithGuest, m).map(({ id, label }) => ({
+            id,
+            title: label,
+            image: "arrow.up.right",
+          }))
         : []),
       ...(canShareWithGuest
         ? [{ id: "share-guest", title: gt`Share with guest`, image: "person.badge.plus" }]
@@ -2059,6 +2064,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     autoSettleMenuItems,
     canShareWithGuest,
     canContinueElsewhere,
+    props.handoffTargets,
     canMoveWorkspace,
     canTurnIntoProject,
     groupMenuItems,
@@ -2144,10 +2150,12 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
           mode: "project",
         });
       }
-      if (nativeEvent.event === "continue-elsewhere") {
+      const handoffTarget = handoffMenuTarget(nativeEvent.event);
+      if (handoffTarget !== undefined) {
         navigation.navigate("ThreadHandoff", {
           environmentId: thread.environmentId,
           threadId: thread.id,
+          target: handoffTarget ?? undefined,
         });
       }
       if (nativeEvent.event === "delete") handleDelete();

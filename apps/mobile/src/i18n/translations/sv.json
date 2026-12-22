@@ -3586,6 +3586,8 @@
   "d9923c1b9b9b32f5": "Flytta",
   "5876a5055aedbd50": "Länka och flytta",
   "66e4b3e778f6dc5b": ["Flytta till ", ["machine"]],
+  "71d6b85f86f3fc7f": ["Fortsätt på ", ["machine"], "…"],
+  "73b1134b02efda15": "Fortsätt på en annan dator…",
   "2fe2e8bfed08e676": "Sidan är inte tillgänglig",
   "cbb0ab0547a749c5": "Endast läsning",
   "9240bd2df689ab30": "Läs projekt och trådar. Kan inte starta, skicka meddelanden eller ändra något.",

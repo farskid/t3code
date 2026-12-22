@@ -3555,6 +3555,8 @@
   "d9923c1b9b9b32f5": "Move",
   "5876a5055aedbd50": "Link and move",
   "66e4b3e778f6dc5b": ["Move to ", ["machine"]],
+  "71d6b85f86f3fc7f": ["Continue on ", ["machine"], "…"],
+  "73b1134b02efda15": "Continue on another machine…",
   "2fe2e8bfed08e676": "Page unavailable",
   "cbb0ab0547a749c5": "Read only",
   "9240bd2df689ab30": "Read projects and threads. Cannot start, message or change anything.",

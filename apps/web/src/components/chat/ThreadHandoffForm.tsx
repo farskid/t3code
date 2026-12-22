@@ -1,6 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   HANDOFF_LINK_DEFAULT_ACCESS,
+  handoffAction,
+  handoffCheck,
   handoffMachine,
   handoffMachines,
   type HandoffRequestItem,
@@ -98,34 +100,29 @@ export function ThreadHandoffForm(props: {
           input: { threadId, environmentId: chosen.environmentId },
         }),
   );
-  const option = checked.data?.options.find(
-    (candidate) => candidate.environmentId === chosen?.environmentId,
-  );
-  const suggestedProject =
-    chosen !== undefined && chosen.environmentId === request?.environmentId
-      ? request.projectId
-      : undefined;
-  const needsProject =
-    checked.data !== null &&
-    suggestedProject === undefined &&
-    (chosen?.toLink ? checked.data.scratch !== true : option?.projectSelectionRequired === true);
+  const check = handoffCheck({ chosen, answer: checked.data, request });
   const disabled = submitting || !canMove;
   const project = useHandoffProject(
     props.threadRef,
     chosen?.environmentId,
-    needsProject,
+    check.needsProject,
     disabled,
-    option?.projectChoices,
+    check.option?.projectChoices,
   );
-  // An answer from before the machine was linked has no option for it; a new one is on its way.
-  const checking = checked.data === null || (chosen?.toLink === null && option === undefined);
-  const ready =
-    chosen !== undefined &&
-    !checking &&
-    (needsProject
-      ? project.projectId !== undefined || project.clone !== undefined
-      : (option?.reason ?? null) === null ||
-        (suggestedProject !== undefined && option?.projectSelectionRequired === true));
+  const action = handoffAction(
+    {
+      chosen,
+      check,
+      failed: checked.error !== null,
+      project: {
+        projectId: project.projectId,
+        canClone: project.clone !== undefined,
+        canPick: project.picker !== null,
+      },
+      waits: request === undefined && shell !== null && threadMoveWaits(shell),
+    },
+    m,
+  );
 
   const move = async (projectId?: ProjectId) => {
     if (chosen === undefined || inFlight.current) return;
@@ -161,7 +158,7 @@ export function ThreadHandoffForm(props: {
       input: {
         threadId,
         environmentId: chosen.environmentId,
-        projectId: projectId ?? option?.projectId ?? undefined,
+        projectId: projectId ?? action.projectId,
         turnItemId: request?.id,
       },
     });
@@ -183,20 +180,6 @@ export function ThreadHandoffForm(props: {
   };
 
   const queryError = linked.data === null ? linked.error : checked.error;
-  const note =
-    chosen === undefined || (chosen.toLink !== null && !needsProject)
-      ? null
-      : checking
-        ? checked.error === null
-          ? gt`Checking ${{ machine: chosen.label }}…`
-          : null
-        : !ready || project.clone !== undefined
-          ? (option?.reason ??
-            (project.picker === null && project.clone === undefined
-              ? gt`No project is available on this machine.`
-              : null))
-          : null;
-
   return props.children({
     submitting,
     fields: (
@@ -253,7 +236,9 @@ export function ThreadHandoffForm(props: {
         {chosen?.toLink ? (
           <LinkAccessPicker value={access} onChange={setAccess} disabled={disabled} forWriting />
         ) : null}
-        {note === null ? null : <p className="text-muted-foreground text-xs">{note}</p>}
+        {action.note === null ? null : (
+          <p className="text-muted-foreground text-xs">{action.note}</p>
+        )}
         {project.picker}
         {(error ?? queryError) !== null ? (
           <p role="alert" className="text-destructive text-xs">
@@ -263,31 +248,19 @@ export function ThreadHandoffForm(props: {
           <p className="text-muted-foreground text-xs">
             <T>Only someone who can run agents on this machine can move it or decline.</T>
           </p>
-        ) : request === undefined && shell !== null && threadMoveWaits(shell) ? (
-          <p className="text-muted-foreground text-xs">
-            <T>The thread is working. It moves once that work finishes.</T>
-          </p>
         ) : null}
       </>
     ),
     submit: (
       <Button
         size="sm"
-        disabled={disabled || !ready}
+        disabled={disabled || !action.ready}
         onClick={() => {
           if (project.clone) project.clone((projectId) => void move(projectId));
-          else void move(project.projectId ?? suggestedProject);
+          else void move();
         }}
       >
-        {submitting && chosen?.toLink
-          ? gt`Linking…`
-          : project.clone
-            ? gt`Add project and move`
-            : chosen === undefined
-              ? gt`Move thread`
-              : chosen.toLink
-                ? gt`Link and move`
-                : gt`Move to ${{ machine: chosen.label }}`}
+        {submitting && chosen?.toLink ? gt`Linking…` : action.label}
       </Button>
     ),
   });

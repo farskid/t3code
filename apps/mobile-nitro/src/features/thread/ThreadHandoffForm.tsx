@@ -2,6 +2,8 @@ import { useAtomValue } from "@effect/atom-react";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import {
   HANDOFF_LINK_DEFAULT_ACCESS,
+  handoffAction,
+  handoffCheck,
   handoffMachine,
   handoffMachines,
   type HandoffRequestItem,
@@ -105,6 +107,8 @@ export function ThreadHandoffForm(props: {
   readonly threadRef: ScopedThreadRef;
   /** The agent's ask this answers. */
   readonly request?: HandoffRequestItem;
+  /** The machine a menu already named. */
+  readonly target?: EnvironmentId | undefined;
   /** Set by a sheet, which closes as the move starts: the thread's own notice shows the rest. */
   readonly sheet?: { readonly isOpen: () => boolean; readonly close: () => void };
 }) {
@@ -132,7 +136,10 @@ export function ThreadHandoffForm(props: {
     () => mayLinkHere,
   );
   const failedOn = shell?.handoff?.state === "failed" ? shell.handoff.environmentId : undefined;
-  const chosen = handoffMachine(machines, picked ?? request?.environmentId ?? failedOn);
+  const chosen = handoffMachine(
+    machines,
+    picked ?? props.target ?? request?.environmentId ?? failedOn,
+  );
   const mayMint = useEnvironmentScope(chosen?.environmentId ?? null, AuthAccessWriteScope);
   const checkedResult = useAtomValue(
     chosen === undefined
@@ -149,37 +156,31 @@ export function ThreadHandoffForm(props: {
       ? (errorDisplayMessage(Cause.squash(failed.cause), m) ??
         m(msg("Could not load linked machines.")))
       : null;
-  const option = checked?.options.find(
-    (candidate) => candidate.environmentId === chosen?.environmentId,
-  );
-  const suggestedProject =
-    chosen !== undefined && chosen.environmentId === request?.environmentId
-      ? request.projectId
-      : undefined;
-  const needsProject =
-    checked !== null &&
-    suggestedProject === undefined &&
-    (chosen?.toLink
-      ? mayMint && checked.scratch !== true
-      : option?.projectSelectionRequired === true);
+  // A machine this device cannot link needs no project yet.
+  const mayMove = chosen?.toLink == null || mayMint;
+  const check = handoffCheck({ chosen, answer: checked, request });
   const project = useHandoffProject(
     props.threadRef,
     chosen?.environmentId,
-    needsProject,
+    mayMove && check.needsProject,
     busy || !canMove,
-    option?.projectChoices,
+    check.option?.projectChoices,
     request?.id,
   );
-  // An answer from before the machine was linked has no option for it; a new one is on its way.
-  const checking = checked === null || (chosen?.toLink === null && option === undefined);
-  const ready =
-    chosen !== undefined &&
-    !checking &&
-    (chosen.toLink === null || mayMint) &&
-    (needsProject
-      ? project.projectId !== undefined || project.clone !== undefined
-      : (option?.reason ?? null) === null ||
-        (suggestedProject !== undefined && option?.projectSelectionRequired === true));
+  const action = handoffAction(
+    {
+      chosen,
+      check,
+      failed: checkedResult._tag === "Failure",
+      project: {
+        projectId: project.projectId,
+        canClone: project.clone !== undefined,
+        canPick: project.picker !== null,
+      },
+      waits: request === undefined && shell !== null && threadMoveWaits(shell),
+    },
+    m,
+  );
 
   const chooseAccess = async () => {
     const index = await chooseOption(
@@ -245,7 +246,7 @@ export function ThreadHandoffForm(props: {
         input: {
           threadId,
           environmentId: chosen.environmentId,
-          projectId: project.projectId ?? suggestedProject ?? option?.projectId ?? undefined,
+          projectId: action.projectId,
           turnItemId: request?.id,
         },
       },
@@ -269,23 +270,11 @@ export function ThreadHandoffForm(props: {
         : null
       : machines.length === 0
         ? m(msg("This machine has no linked machines. Link one in Settings on desktop or web."))
-        : chosen === undefined
-          ? null
-          : chosen.toLink !== null && !mayMint
-            ? m(
-                msg`This device may not create a link on ${{ machine: chosen.label }}. Link it from Settings on a device that can.`,
-              )
-            : checking
-              ? queryError === null
-                ? m(msg`Checking ${{ machine: chosen.label }}…`)
-                : null
-              : (!ready || project.clone !== undefined) && option?.reason
-                ? option.reason
-                : !ready && project.picker === null
-                  ? m(msg("No project is available on this machine."))
-                  : request === undefined && shell !== null && threadMoveWaits(shell)
-                    ? m(msg("The thread is working. It moves once that work finishes."))
-                    : null;
+        : chosen !== undefined && !mayMove
+          ? m(
+              msg`This device may not create a link on ${{ machine: chosen.label }}. Link it from Settings on a device that can.`,
+            )
+          : action.note;
 
   return (
     <View layout={{ gap: 12 }}>
@@ -330,22 +319,10 @@ export function ThreadHandoffForm(props: {
         </RequestNote>
       ) : null}
       <Button
-        label={
-          busy
-            ? chosen?.toLink
-              ? m(msg("Linking…"))
-              : m(msg("Moving…"))
-            : project.clone
-              ? m(msg("Add project and move"))
-              : chosen?.toLink
-                ? m(msg("Link and move"))
-                : chosen === undefined
-                  ? m(msg("Move"))
-                  : m(msg`Move to ${{ machine: chosen.label }}`)
-        }
+        label={busy ? (chosen?.toLink ? m(msg("Linking…")) : m(msg("Moving…"))) : action.label}
         tone="primary"
         fullWidth
-        disabled={busy || outboxWaiting || !canMove || !ready}
+        disabled={busy || outboxWaiting || !canMove || !mayMove || !action.ready}
         onPress={() => void move()}
       />
     </View>

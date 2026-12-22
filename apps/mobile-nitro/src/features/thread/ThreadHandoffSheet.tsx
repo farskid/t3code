@@ -16,7 +16,7 @@ export function ThreadHandoffSheet() {
   const theme = useTheme();
   const m = useMessages();
   const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
-  const params = useRoute().params as DetailRoutes["ThreadHandoff"];
+  const { target, ...threadRef } = useRoute().params as DetailRoutes["ThreadHandoff"];
   const focused = useIsFocused();
   // Linking can outlast the sheet, so the move reads this once it is done.
   const open = useRef(focused);
@@ -43,7 +43,8 @@ export function ThreadHandoffSheet() {
         )}
       </Text>
       <ThreadHandoffForm
-        threadRef={params}
+        threadRef={threadRef}
+        target={target}
         sheet={{
           isOpen: () => open.current,
           close: () => {

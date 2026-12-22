@@ -1,5 +1,5 @@
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import * as Haptics from "expo-haptics";
 import { msg, T, useMessages } from "gt-react-native";
 import { Platform, ScrollView, View } from "react-native";
@@ -15,7 +15,10 @@ import { ThreadHandoffForm } from "./ThreadHandoffForm";
 const TITLE = msg("Continue on another machine");
 
 /** The machines a thread can move to. The sheet closes as the move starts. */
-export function ThreadHandoffSheet({ route }: StaticScreenProps<ScopedThreadRef>) {
+export function ThreadHandoffSheet({
+  route,
+}: StaticScreenProps<ScopedThreadRef & { readonly target?: EnvironmentId | undefined }>) {
+  const { target, ...threadRef } = route.params;
   const m = useMessages();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
@@ -34,7 +37,8 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<ScopedThreadRef>
         </T>
       </Text>
       <ThreadHandoffForm
-        threadRef={route.params}
+        threadRef={threadRef}
+        target={target}
         sheet={{
           isOpen: navigation.isFocused,
           close: () => {

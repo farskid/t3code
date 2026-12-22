@@ -3633,6 +3633,8 @@
   "d9923c1b9b9b32f5": "Déplacer",
   "5876a5055aedbd50": "Lier et déplacer",
   "66e4b3e778f6dc5b": ["Déplacer vers ", ["machine"]],
+  "71d6b85f86f3fc7f": ["Continuer sur ", ["machine"], "…"],
+  "73b1134b02efda15": "Continuer sur une autre machine…",
   "2fe2e8bfed08e676": "Page indisponible",
   "cbb0ab0547a749c5": "Lecture seule",
   "9240bd2df689ab30": "Lire les projets et les fils. Ne peut rien démarrer, envoyer ni modifier.",

@@ -3,6 +3,7 @@ import {
   isMovedThreadId,
   linkOriginIsFenced,
   type OrchestrationV2ThreadShell,
+  type PeerLinkName,
   type PeerLinkSummary,
   type PeerLinkThreadInput,
   type ScopedThreadRef,
@@ -12,6 +13,7 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Stream from "effect/Stream";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 
@@ -26,6 +28,8 @@ import {
   keepLinkedThreadView,
   type LinkedThreadView,
 } from "../linkedThread.ts";
+import { type HandoffTarget, namedHandoffTargets } from "../handoffRequest.ts";
+import { linkedEnvironmentNames, offersLinkedEnvironments } from "../linkRequest.ts";
 import { request, subscribe } from "../rpc/client.ts";
 import { type EnvironmentCatalogState, environmentTurnedOff } from "./connections.ts";
 import { type EnvironmentThreadShell, threadRuntimeIsActive } from "./models.ts";
@@ -187,6 +191,46 @@ export function createPeerLinkEnvironmentAtoms<R, E>(
       onSuccess: ({ environmentId }, registry) => refreshLinks(registry, environmentId),
     }),
   };
+}
+
+/**
+ * The machines each environment's threads can go to, for menus that name them. Reading stored
+ * links asks no machine, so a client can keep this warm. An unchanged list keeps its identity.
+ */
+export function createHandoffTargetsAtom(input: {
+  readonly serverConfigsAtom: Atom.Atom<
+    ReadonlyMap<EnvironmentId, Pick<ServerConfig, "environment" | "managedPolicy">>
+  >;
+  readonly identitiesAtom: Atom.Atom<
+    ReadonlyArray<{ readonly environmentId: EnvironmentId; readonly label: string }>
+  >;
+  readonly namesAtom: (
+    environmentId: EnvironmentId,
+  ) => Atom.Atom<AsyncResult.AsyncResult<{ readonly links: ReadonlyArray<PeerLinkName> }, unknown>>;
+  readonly permissionAtom: (environmentId: EnvironmentId) => Atom.Atom<boolean>;
+}): Atom.Atom<ReadonlyMap<EnvironmentId, ReadonlyArray<HandoffTarget>>> {
+  let previous: ReadonlyMap<EnvironmentId, ReadonlyArray<HandoffTarget>> = new Map();
+  return Atom.make((get) => {
+    const environments = get(input.identitiesAtom);
+    const next = new Map<EnvironmentId, ReadonlyArray<HandoffTarget>>();
+    for (const [environmentId, config] of get(input.serverConfigsAtom)) {
+      if (!offersLinkedEnvironments(config) || !get(input.permissionAtom(environmentId))) continue;
+      const links = AsyncResult.getOrElse(get(input.namesAtom(environmentId)), () => null)?.links;
+      const named = namedHandoffTargets(
+        [...linkedEnvironmentNames({ links: links ?? [], environments })].map(([id, label]) => ({
+          environmentId: id,
+          label,
+        })),
+      );
+      if (named === null) continue;
+      const prior = previous.get(environmentId);
+      next.set(environmentId, prior && Equal.equals(prior, named) ? prior : named);
+    }
+    if (next.size !== previous.size || [...next].some(([id, to]) => previous.get(id) !== to)) {
+      previous = next;
+    }
+    return previous;
+  }).pipe(Atom.withLabel("thread-handoff:targets"));
 }
 
 type ThreadHandoff = NonNullable<OrchestrationV2ThreadShell["handoff"]>;

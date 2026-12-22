@@ -3738,6 +3738,8 @@
   "d9923c1b9b9b32f5": "Przenieś",
   "5876a5055aedbd50": "Powiąż i przenieś",
   "66e4b3e778f6dc5b": ["Przenieś na ", ["machine"]],
+  "71d6b85f86f3fc7f": ["Kontynuuj na: ", ["machine"], "…"],
+  "73b1134b02efda15": "Kontynuuj na innym komputerze…",
   "2fe2e8bfed08e676": "Strona niedostępna",
   "cbb0ab0547a749c5": "Tylko do odczytu",
   "9240bd2df689ab30": "Odczyt projektów i wątków. Nie może uruchamiać, wysyłać wiadomości ani zmieniać czegokolwiek.",
