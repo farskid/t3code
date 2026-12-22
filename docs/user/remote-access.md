@@ -134,7 +134,7 @@ A move waits for subagents to finish, or you can stop them. Their threads stay o
 
 If a subagent’s separate checkout has only pushed commits that the thread’s branch lacks, the report gives the remote commit. Unpushed work travels as a branch named `t3code/moved/…`. Its last commit includes any uncommitted changes. If the staged version differed, the preceding commit preserves it. These branches travel with the thread on later moves. The report lists work left behind, for example when a checkout contains unpushed LFS files or the bundle would exceed 50 MB.
 
-If the other machine has one of these subagent branches checked out at a different commit, or with commits this one lacks, the move is refused. Switch that worktree to another branch before you try again.
+The move is refused if the other machine has one of these subagent branches checked out at a different commit: switch that worktree to another branch. It is also refused if that branch has commits this one lacks: reconcile the two first. Then try again.
 
 Over a link with less than full access, the thread arrives limited the way that link's delegated work is: it runs at most in the link's mode, and its agent cannot change your other threads there or use that machine's links. Moving it from an app that is also connected to the other machine lifts this. Otherwise open the thread there and choose **Make it a normal thread**.
 

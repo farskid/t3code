@@ -755,25 +755,30 @@ const make = Effect.gen(function* () {
   // Keep SHA-256 arguments under the command line limit, especially Windows' 32,767 characters.
   const grepBatch = hostPlatform === "win32" ? 250 : 1_500;
 
+  /**
+   * The blobs in `trees` that are Git LFS pointers. Pointer files are under 1024 bytes (the
+   * spec's limit, and git-lfs's own cutoff), so only blobs that small are read: grepping the
+   * whole tree costs seconds of CPU and gigabytes of memory on a repository with large binaries.
+   */
   const lfsPointerBlobs = Effect.fn("HandoffGit.lfsPointerBlobs")(function* (
     repoRoot: string,
     trees: ReadonlyArray<string>,
   ) {
-    // Walk the trees together so Git visits shared blobs once, without following commit history.
-    // Pointer files are under 1024 bytes. Filter the roots too, or grep would read whole trees.
-    const blobs: string[] = [];
-    yield* revList(
-      repoRoot,
-      [
-        "--objects",
-        "--no-object-names",
-        "--filter-provided-objects",
-        "--filter=object:type=blob",
-        `--filter=blob:limit=${LFS_POINTER_MAX_BYTES}`,
-        ...trees.map((tree) => `${tree}^{tree}`),
-      ],
-      (blob) => blobs.push(blob),
+    const candidates = new Set<string>();
+    yield* Effect.forEach(
+      new Set(trees),
+      (tree) =>
+        streamNullRecords(repoRoot, ["ls-tree", "-r", "-l", "-z", "--full-tree", tree], (entry) => {
+          const tab = entry.indexOf("\t");
+          if (tab === -1) return;
+          const [, type, oid, size] = entry.slice(0, tab).split(/ +/);
+          if (type === "blob" && oid !== undefined && Number(size) < LFS_POINTER_MAX_BYTES) {
+            candidates.add(oid);
+          }
+        }),
+      { concurrency: "unbounded", discard: true },
     );
+    const blobs = [...candidates];
     const pointers = new Set<string>();
     for (let start = 0; start < blobs.length; start += grepBatch) {
       const lfs = yield* git(

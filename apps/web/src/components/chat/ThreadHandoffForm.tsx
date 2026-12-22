@@ -225,7 +225,9 @@ export function ThreadHandoffForm(props: {
                   kind={kinds.get(machine.environmentId) ?? "server"}
                   className="size-3.5 shrink-0"
                 />
-                <span className="min-w-0 truncate font-medium">{machine.label}</span>
+                <span dir="auto" className="min-w-0 truncate font-medium">
+                  {machine.label}
+                </span>
                 {machine.toLink === null ? null : (
                   <span className="shrink-0 text-muted-foreground text-xs">
                     <T>Not linked yet</T>
