@@ -1376,9 +1376,15 @@ const make = Effect.gen(function* () {
         projectHint,
       );
       const handoffId = (yield* random.uuidV4()).replaceAll("-", "");
-      const busy = records.runs.some((run) =>
-        ORCHESTRATION_V2_HANDOFF_BLOCKING_RUN_STATUSES.some((status) => status === run.status),
-      );
+      const { runs } = yield* threads
+        .getThreadRecords(input.threadId, ["runs"])
+        .pipe(Effect.mapError(notFound));
+      // A turn that came and went during the lookup may be a message that keeps the thread here.
+      const busy =
+        runs.at(-1)?.id !== records.runs.at(-1)?.id ||
+        runs.some((run) =>
+          ORCHESTRATION_V2_HANDOFF_BLOCKING_RUN_STATUSES.some((status) => status === run.status),
+        );
       const base = {
         handoffId,
         environmentId: input.environmentId,
@@ -1580,7 +1586,10 @@ const make = Effect.gen(function* () {
               // The sweep above skips archived threads, so their moves resume once unarchived.
               event.type === "thread.unarchived",
           ),
-          Stream.map((event) => event.threadId),
+          Stream.map((event) => {
+            if (event.type === "thread.unarchived") waiting.add(event.threadId);
+            return event.threadId;
+          }),
           Stream.merge(
             Stream.tick("30 seconds").pipe(
               Stream.flatMap(() => Stream.fromIterable([...recovering.keys(), ...waiting])),
