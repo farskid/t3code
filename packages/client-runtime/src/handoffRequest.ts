@@ -258,7 +258,8 @@ export async function linkForHandoff(
   const outcome = await linkWithMintedCode({
     ...input,
     link: async (create) => {
-      const result = await input.link(create);
+      // A link another client made meanwhile keeps its access and the work running over it.
+      const result = await input.link({ ...create, unlessLinked: true });
       return result._tag === "Success"
         ? Result.succeed(result.value)
         : Result.fail(squashAtomCommandFailure(result));

@@ -642,6 +642,15 @@ it.effect(
         expect(
           yield* a.links.link({ url: b.url, pairingCode: renewal.credential, access: "auto" }),
         ).toMatchObject({ urls: [b.url] });
+        // A move that only needs a link keeps the one it finds, and the session over it.
+        expect(
+          yield* a.links.link({
+            url: b.url,
+            pairingCode: "unused",
+            access: "read-only",
+            unlessLinked: true,
+          }),
+        ).toMatchObject({ access: "auto" });
       }),
     ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
