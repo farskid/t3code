@@ -2736,6 +2736,19 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
                 {providerNameLabel}
               </Text>
             ) : null}
+            {movingLabel ? (
+              <Text
+                className={cn(
+                  "text-xs",
+                  selected
+                    ? selectedThreadRowColors.mutedForegroundClassName
+                    : rowAppearance.tertiaryForegroundClassName,
+                )}
+                numberOfLines={1}
+              >
+                {movingLabel}
+              </Text>
+            ) : null}
             {props.searchMatch ? (
               <ThreadSearchMatchExcerpt
                 sidebar={sidebarPane}

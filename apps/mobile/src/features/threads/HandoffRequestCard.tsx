@@ -95,6 +95,7 @@ function PendingHandoffRequest(props: {
             <Button
               label={gt`Not now`}
               tone="text"
+              fullWidth
               loading={declining}
               disabled={busy || declining || !mayAnswer}
               onPress={() => void decline()}

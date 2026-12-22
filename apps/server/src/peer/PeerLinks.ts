@@ -628,10 +628,13 @@ const make = Effect.gen(function* () {
       yield* secrets.remove(secretName).pipe(Effect.ignore);
       yield* revokeAtPeer(peer.environmentId, urlsJson, issued.access_token);
       const kept = yield* readRow(peer.environmentId);
-      return {
-        link: Option.isSome(kept) ? yield* toLink(kept.value) : linked,
-        alreadyLinked: true,
-      };
+      if (Option.isNone(kept)) {
+        return yield* new PeerLinkError({
+          reason: "unknown_link",
+          message: `${peer.label} was unlinked while this link was being made. Link it again.`,
+        });
+      }
+      return { link: yield* toLink(kept.value), alreadyLinked: true };
     }
     // Linking again replaces the old token and ends its session there, as unlinking does.
     // A racing link may leave its own behind; it is unused either way.

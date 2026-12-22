@@ -1654,6 +1654,7 @@ function ThreadListRowView(props: ThreadRowData) {
       : rowStyles.sidebarTone;
   preloadRowIcons(theme, tone);
   const inFolder = variant === "folder";
+  const movingLabel = threadMovingLabel(thread.handoff, m);
   const folderCard = inFolder ? threadCardStatus(thread, item.item.wokeAt, context) : null;
   const syncDimmed =
     context.syncing === true &&
@@ -1789,6 +1790,11 @@ function ThreadListRowView(props: ThreadRowData) {
               }
               style={regenerating || folderCard?.fade ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE}
             />
+          )}
+          {movingLabel === null ? null : (
+            <Text fontSize={12} color={tone.tertiary} numberOfLines={1}>
+              {movingLabel}
+            </Text>
           )}
           {context.searchMatch === undefined ? null : (
             <SearchMatchExcerpt
