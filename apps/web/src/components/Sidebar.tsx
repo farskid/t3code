@@ -10,7 +10,7 @@ import {
 } from "./chat/threadContextDrag";
 import { discardComposerDraft } from "../lib/discardComposerDraft";
 import { requestCustomSnooze } from "./customSnoozeDialogStore";
-import { useAtomValue } from "@effect/atom-react";
+import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
 import * as Schema from "effect/Schema";
@@ -185,7 +185,12 @@ import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { canMoveThreadWorkspace, openThreadWorkspaceDialog } from "../state/threadWorkspace";
-import { openThreadHandoffDialog, readCanMoveThreads } from "../state/threadHandoff";
+import {
+  handoffTargetsAtom,
+  openThreadHandoffDialog,
+  readCanMoveThreads,
+  readHandoffTargets,
+} from "../state/threadHandoff";
 import {
   buildThreadRouteParams,
   resolveActiveThreadRouteRef,
@@ -1020,6 +1025,8 @@ function readRouteThreadKey(router: AnyRouter): string | null {
 export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReveal }) {
   const gt = useGT();
   const messages = useMessages();
+  // Thread menus name linked machines without waiting for them.
+  useAtomMount(handoffTargetsAtom);
   const excludedIds = useUiStateStore((store) => store.sidebarExcludedEnvironmentIds);
   const excludedEnvironmentIds = new Set(excludedIds);
   const {
@@ -3385,6 +3392,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         );
         // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
         const wasPoppedOut = isThreadPoppedOut(threadRef);
+        const canContinueElsewhere =
+          threadCanStartHandoff(thread.handoff) && readCanMoveThreads(threadRef.environmentId);
+        const handoffTargets = canContinueElsewhere
+          ? readHandoffTargets(threadRef.environmentId)
+          : [];
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
             buildSidebarThreadMenuItems(
@@ -3409,9 +3421,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   canShareWithGuestAtom(threadRef.environmentId),
                 ),
                 canMoveWorkspace: canMoveThreadWorkspace(thread),
-                canContinueElsewhere:
-                  threadCanStartHandoff(thread.handoff) &&
-                  readCanMoveThreads(threadRef.environmentId),
+                canContinueElsewhere,
+                handoffTargets,
                 canTurnIntoProject: canTurnThreadIntoProject(threadRef),
                 canRename: !fromSearch,
                 // With Labs off, an open window still offers its way back.
@@ -3454,6 +3465,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   messages,
                 );
           if (preset) attemptSnooze(threadRef, preset);
+          return;
+        }
+        const handoffTarget = handoffTargets.find(
+          (target) => clicked.value === `continue-on:${target.environmentId}`,
+        );
+        if (handoffTarget) {
+          openThreadHandoffDialog(threadRef, handoffTarget.environmentId);
           return;
         }
         switch (clicked.value) {

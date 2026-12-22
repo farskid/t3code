@@ -8,6 +8,7 @@ import {
 import {
   threadCanChangeProject,
   threadHandoffClosesComposer,
+  threadCanStartHandoff,
 } from "@t3tools/client-runtime/state/peerLinks";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
@@ -694,11 +695,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   };
 
   const canContinueElsewhere =
-    canMoveThreads &&
-    shell !== null &&
-    !isProviderSubagent &&
-    shell.handoff?.state !== "departed" &&
-    shell.handoff?.state !== "departing";
+    canMoveThreads && shell !== null && !isProviderSubagent && threadCanStartHandoff(shell.handoff);
 
   const sideChats = useAtomValue(environmentThreadShells.sideChatsAtom(threadRef));
   const pendingSideChats = sideChats.filter(resolveThreadRequest);
@@ -806,7 +803,6 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
             id: "thread-handoff",
             title: m(msg("Continue on another machine")),
             icon: "arrow.up.right",
-            disabled: !threadRuntimeCanArchive(shell.runtime),
             onPress: () => navigation.push("ThreadHandoff", threadRef),
           },
         ]

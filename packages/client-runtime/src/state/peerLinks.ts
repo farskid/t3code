@@ -13,7 +13,7 @@ import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
-import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
+import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import {
@@ -189,9 +189,15 @@ export function createPeerLinkEnvironmentAtoms<R, E>(
   };
 }
 
+/** How often an open move picker rereads the links the server has stored. */
+const LINKED_MACHINES_POLL_MS = 2_000;
+
 /** Moving threads to linked environments, as one environment's server does it. */
 export function createThreadHandoffEnvironmentAtoms<R, E>(
   runtime: Atom.AtomRuntime<EnvironmentRegistry | R, E>,
+  threadShellAtom: (
+    ref: ScopedThreadRef,
+  ) => Atom.Atom<Pick<EnvironmentThreadShell, "handoff"> | null>,
 ) {
   const sameThread = {
     mode: "singleFlight" as const,
@@ -205,12 +211,46 @@ export function createThreadHandoffEnvironmentAtoms<R, E>(
     tag: WS_METHODS.threadHandoffAdopt,
     concurrency: sameThread,
   });
+  /** Follows a move that is still under way, for as long as this client runs. */
+  const adoptOnceMoved = (
+    registry: AtomRegistry.AtomRegistry,
+    source: ScopedThreadRef,
+    handoffId: string,
+  ) =>
+    AtomRegistry.toStream(registry, threadShellAtom(source)).pipe(
+      Stream.map((shell) => shell?.handoff),
+      // The shell can lag behind the reply that started the move.
+      Stream.dropWhile((handoff) => handoff?.handoffId !== handoffId),
+      Stream.filter(
+        (handoff) =>
+          handoff?.handoffId !== handoffId ||
+          handoff.state === "departed" ||
+          handoff.state === "failed",
+      ),
+      Stream.take(1),
+      Stream.runForEach((handoff) =>
+        handoff?.handoffId === handoffId && handoff.state === "departed"
+          ? adopt.run(registry, {
+              environmentId: handoff.environmentId,
+              input: { threadId: handoff.threadId },
+            })
+          : Effect.void,
+      ),
+      Effect.ignore,
+    );
   return {
     adopt,
+    /** The linked machines by name, for a picker. Links made elsewhere are not pushed. */
+    linked: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:thread-handoff:linked",
+      tag: WS_METHODS.peerLinksNames,
+      staleTimeMs: 0,
+      refreshIntervalMs: LINKED_MACHINES_POLL_MS,
+    }),
     options: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:thread-handoff:options",
       tag: WS_METHODS.threadHandoffOptions,
-      // Each read asks every linked environment for a matching project.
+      // Each read asks the chosen environment for a matching project.
       staleTimeMs: 15_000,
     }),
     start: createEnvironmentRpcCommand(runtime, {
@@ -219,15 +259,12 @@ export function createThreadHandoffEnvironmentAtoms<R, E>(
       concurrency: sameThread,
       // The user who moved the thread makes it theirs where it landed, when this client has
       // its own connection there. Otherwise the thread offers that itself once they open it.
-      onSuccess: (_target, registry, moved) =>
-        moved.state === "departed"
-          ? adopt
-              .run(registry, {
-                environmentId: moved.environmentId,
-                input: { threadId: moved.threadId },
-              })
-              .pipe(Effect.ignore)
-          : Effect.void,
+      onSuccess: ({ environmentId, input }, registry, moved) =>
+        adoptOnceMoved(
+          registry,
+          scopeThreadRef(environmentId, input.threadId),
+          moved.handoffId,
+        ).pipe(Effect.forkDetach, Effect.asVoid),
     }),
     cancel: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:thread-handoff:cancel",
@@ -309,7 +346,14 @@ export const hostReportsMoveBlockers = (
   config: Pick<ServerConfig, "environment"> | null | undefined,
 ): boolean => config?.environment.capabilities.threadHandoffBlocked === true;
 
-/** Whether ThreadHandoff.start would accept a move the user starts now; mirror its refusals. */
+/** Whether a move of the thread waits for its turn or subagents before it leaves. */
+export const threadMoveWaits = (
+  thread: Pick<EnvironmentThreadShell, "runtime" | "pendingBackgroundTasks">,
+): boolean =>
+  threadRuntimeIsActive(thread.runtime) ||
+  thread.pendingBackgroundTasks.some((task) => task.kind === "subagent");
+
+/** Whether a move the user starts now would leave at once. */
 export const threadCanMoveNow = (
   thread: Pick<
     EnvironmentThreadShell,
@@ -319,32 +363,8 @@ export const threadCanMoveNow = (
   thread.archivedAt === null &&
   (thread.source.linkOrigin === undefined || !linkOriginIsFenced(thread.source.linkOrigin)) &&
   threadCanStartHandoff(thread.handoff) &&
-  !threadRuntimeIsActive(thread.runtime) &&
   thread.source.handoffBlocked !== true &&
-  !thread.pendingBackgroundTasks.some((task) => task.kind === "subagent");
-
-/**
- * The machine a move starts on before the user picks: `preferred` while it can take the thread,
- * else the only one that can. Several with no preference leave the choice blank.
- */
-export const defaultHandoffTarget = <
-  Option extends {
-    readonly environmentId: EnvironmentId;
-    readonly reason: string | null;
-    readonly projectSelectionRequired?: boolean;
-  },
->(
-  options: ReadonlyArray<Option>,
-  preferred: EnvironmentId | null | undefined,
-): Option | undefined => {
-  const movable = options.filter(
-    (option) => option.reason === null || option.projectSelectionRequired,
-  );
-  return (
-    movable.find((option) => option.environmentId === preferred) ??
-    (movable.length === 1 ? movable[0] : undefined)
-  );
-};
+  !threadMoveWaits(thread);
 
 /** The copy left behind takes no messages once the move is under way. */
 export const threadHandoffClosesComposer = (

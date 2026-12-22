@@ -210,6 +210,8 @@
   "883d489d2c10e9c0": ["Accepted for ", ["machine"]],
   "9438f05ee269d191": "Declined",
   "d507ee6caf81d7fd": "Closed",
+  "d2087c52ee9a5e5d": ["Moves to ", ["machine"], " when done"],
+  "db465c51ab20bcde": ["Moving to ", ["machine"], " once its work finishes"],
   "127f416f5b8ac336": "macOS can include local agents and their tools in T3 Code’s memory total.",
   "0720c6a62e83b5b4": [
     "Local agents and their tools use about ",
@@ -8290,7 +8292,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8299,7 +8305,11 @@
           [
             "term",
             "select",
-            { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "change requests",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -8549,6 +8559,7 @@
   "37217296b2d03faf": "Move to project…",
   "73b1134b02efda15": "Continue on another machine…",
   "be9c6f9e4e9bd781": "Turn into project",
+  "71d6b85f86f3fc7f": ["Continue on ", ["machine"], "…"],
   "662e3aee2fab6995": "Auto-settle behavior",
   "b342eb56e62beedd": "Follow settings",
   "8f769eaef1b7d7e8": "Never",
@@ -9793,22 +9804,15 @@
   "7a2d510eac9e4587": "Guest link expired",
   "a43197fc01c3931b": "The thread could not be moved.",
   "f8aff030f772cdeb": "Machine to continue on",
-  "95aa1ee493ef0d9d": "Asking linked machines…",
   "3142a6397a47397d": "Choose a machine",
-  "bd89fcb9c155edd4": [["machine"], " (not linked yet)"],
-  "abb2b1c0ab8a69cf": [
-    "This machine is not linked to ",
-    ["machine"],
-    " yet. Moving the thread links them first, with a code this device creates there. Choose what agents here may do there."
-  ],
   "0f07629ec19e8b16": "No project is available on this machine.",
   "ecda9fcf706022e0": "Add project and move",
   "f857fb59247dda45": "Move this thread to another machine?",
   "1ad453f8658db1fe": "It moves with its conversation and its code, uncommitted changes included. This copy becomes read-only.",
   "6b2743e5e1d65c18": "Only someone who can run agents on this machine can move it or decline.",
+  "29579acf413d3efc": "The thread is working. It moves once that work finishes.",
   "21d0ab2cb7685f9c": "Not now",
   "599ad83173ef7607": "Move",
-  "8d565e4ae2a09706": "Link and move",
   "7a8be2a02eeeb420": ["Expanded ", ["title"], " preview"],
   "d14a69aabac45068": "Zoom out",
   "f4dee37d2c7da429": "Reset zoom",
@@ -10646,10 +10650,11 @@
   ],
   "f98692d4248cd7c5": "Could not make it a normal thread",
   "7f7d9cafe0ef59ce": "Make it a normal thread",
-  "25acf871e04fd9e1": ["Moving to ", ["machine"], " when this turn ends"],
   "baf64071cc2e04c5": "Sending a message keeps it here instead.",
   "a7035bda0397843c": "Could not cancel the move",
   "7741c39a6118bd1b": "Keep it here",
+  "15a3ed8d82976526": "Setting it up there. You can work in other threads.",
+  "2edbd72943cb8a3d": "Sending its conversation and files. You can work in other threads.",
   "9fc74d4e879282e0": ["Moving to ", ["machine"], "…"],
   "fa8c2a354a92a66a": ["This thread continues on ", ["machine"]],
   "99203222db28dd1c": "This copy is read-only.",
@@ -10657,13 +10662,16 @@
   "8b89c0dbe806dc05": ["Could not move to ", ["machine"]],
   "54aa046892677e0e": "Try again",
   "ad21c43bec138cbf": ["Could not move the thread to ", ["machine"]],
+  "4bf9a0873b2618c8": ["Checking ", ["machine"], "…"],
   "eb1ec0903b8ed338": "This machine has no linked machines.",
   "36b67972144524cb": "Link one in Settings",
   "6984eaf8ef935d1e": "Move thread",
+  "5876a5055aedbd50": "Link and move",
   "66e4b3e778f6dc5b": ["Move to ", ["machine"]],
+  "2756e04d7d32a352": "Loading machines…",
+  "49d1be29d40cbc2f": "Not linked yet",
   "5c22704c8f35eb62": "Continue on another machine",
   "f174b5d3c91658f9": "The thread moves with its conversation and its code, including commits you have not pushed and uncommitted changes. This copy becomes read-only.",
-  "619892264737e0aa": "Asking linked machines…",
   "560be3ec0622a04c": "running",
   "f854bef94bef8739": "failed",
   "5eec9a47686ed263": "stopped",
@@ -13473,7 +13481,17 @@
   "ec4bf0bce12d6b9c": "Linking...",
   "3e42814d5a07cf27": "Link",
   "2fa87a620c5db1e0": "Link pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " wants to merge into ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wants to merge into ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Could not save maintainer access",
   "0132728080519974": [
     "Failed to copy ",
@@ -15163,7 +15181,14 @@
   "90084d8fffa782d8": "Linked by you",
   "d7ed527e069220cf": "Created from this thread",
   "8f6d43742110dd63": "Linked by the agent",
-  "a3d03da7c8b9912e": ["linked", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "linked",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Found in the stack",
   "edd5611a96a67013": "Dismissed",
   "3d6039f3e56f6448": "Waiting for host state",
@@ -15195,10 +15220,24 @@
   "5f029a6440de2840": "Linked items unavailable",
   "f4c3f09d10b451b3": "The thread's environment is not available.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " linked"], "other": [["count"], " linked"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " linked"],
+        "other": [["count"], " linked"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " open"], "other": [["count"], " open"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " open"],
+        "other": [["count"], " open"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Watching: the agent wakes when checks finish, someone comments, or the branch conflicts",
   "15a560968264b0ed": "Open",
@@ -15889,7 +15928,16 @@
   "e05df18a60c4310e": "Shared policy",
   "1a242d5421628927": "Controls whether background work may run after a subscribed interval fires.",
   "77fdf9a4e5c0285d": "Refresh remote branch status in the background.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "second", "other": "seconds" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "second",
+        "other": "seconds"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Provider health interval",
   "bae66b38e31db722": "Refresh provider availability, versions, and auth state. Model catalog updates follow Provider update checks.",
   "4105164e21ea3baf": "Host power monitor",
@@ -23498,8 +23546,23 @@
   "a0a40e4f3b7652dd": [["label"], " entries"],
   "6bfbb7478e35f0f6": "dictionary",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" ", "via", " ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " ",
+        "via",
+        " ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Couldn't insert skill instructions. Choose a complete, readable local skill file.",
   "c626556267b04869": "Dictation wasn’t sent. Secure or remove the keys in the original draft, then send again.",
@@ -23523,11 +23586,21 @@
     " owner in Source control settings."
   ],
   "a21254b9f28477f8": [["label"], " account for ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Default (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Default (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Default",
   "9074ac3bf0bf490a": [
     "This login is no longer signed in, so ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " uses the default account."
   ],
   "4e1b110c75783939": "Clear override",

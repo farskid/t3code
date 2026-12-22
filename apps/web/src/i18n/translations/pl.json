@@ -237,6 +237,8 @@
   "883d489d2c10e9c0": ["Zaakceptowano dla ", ["machine"]],
   "9438f05ee269d191": "Odrzucono",
   "d507ee6caf81d7fd": "Zamknięto",
+  "d2087c52ee9a5e5d": ["Po zakończeniu: ", ["machine"]],
+  "db465c51ab20bcde": ["Przeniesie się do ", ["machine"], " po zakończeniu pracy"],
   "127f416f5b8ac336": "macOS może wliczać pamięć lokalnych agentów i ich narzędzi do pamięci używanej przez T3 Code.",
   "0720c6a62e83b5b4": [
     "Lokalni agenci i ich narzędzia używają około ",
@@ -9327,7 +9329,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesty", "mr": "merge requesty", "other": "pull requesty" }
+            {
+              "cr": "change requesty",
+              "mr": "merge requesty",
+              "other": "pull requesty"
+            }
           ]
         ],
         "many": [
@@ -9336,7 +9342,11 @@
           [
             "term",
             "select",
-            { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }
+            {
+              "cr": "change requestów",
+              "mr": "merge requestów",
+              "other": "pull requestów"
+            }
           ]
         ],
         "one": [
@@ -9345,7 +9355,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -9354,7 +9368,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesta", "mr": "merge requesta", "other": "pull requesta" }
+            {
+              "cr": "change requesta",
+              "mr": "merge requesta",
+              "other": "pull requesta"
+            }
           ]
         ]
       }
@@ -9623,6 +9641,7 @@
   "37217296b2d03faf": "Przenieś do projektu…",
   "73b1134b02efda15": "Kontynuuj na innym komputerze…",
   "be9c6f9e4e9bd781": "Przekształć w projekt",
+  "71d6b85f86f3fc7f": ["Kontynuuj na: ", ["machine"], "…"],
   "662e3aee2fab6995": "Zachowanie automatycznego dokańczania",
   "b342eb56e62beedd": "Zgodnie z ustawieniami",
   "8f769eaef1b7d7e8": "Nigdy",
@@ -10952,22 +10971,15 @@
   "7a2d510eac9e4587": "Link gościa wygasł",
   "a43197fc01c3931b": "Nie udało się przenieść wątku.",
   "f8aff030f772cdeb": "Komputer, na którym kontynuować",
-  "95aa1ee493ef0d9d": "Odpytywanie powiązanych komputerów…",
   "3142a6397a47397d": "Wybierz komputer",
-  "bd89fcb9c155edd4": [["machine"], " (jeszcze niepowiązany)"],
-  "abb2b1c0ab8a69cf": [
-    "Ten komputer nie jest jeszcze powiązany z ",
-    ["machine"],
-    ". Przeniesienie wątku najpierw je powiąże, używając kodu, który to urządzenie tam utworzy. Wybierz, co agenci stąd mogą tam robić."
-  ],
   "0f07629ec19e8b16": "Na tej maszynie nie ma dostępnego projektu.",
   "ecda9fcf706022e0": "Dodaj projekt i przenieś",
   "f857fb59247dda45": "Przenieść ten wątek na inny komputer?",
   "1ad453f8658db1fe": "Przenosi się z rozmową i kodem, łącznie z niezatwierdzonymi zmianami. Ta kopia staje się tylko do odczytu.",
   "6b2743e5e1d65c18": "Tylko osoba, która może uruchamiać agentów na tym komputerze, może go przenieść lub odmówić.",
+  "29579acf413d3efc": "Wątek pracuje. Przeniesie się, gdy ta praca się skończy.",
   "21d0ab2cb7685f9c": "Nie teraz",
   "599ad83173ef7607": "Przenieś",
-  "8d565e4ae2a09706": "Powiąż i przenieś",
   "7a8be2a02eeeb420": ["Rozwinięty podgląd: ", ["title"]],
   "d14a69aabac45068": "Pomniejsz",
   "f4dee37d2c7da429": "Resetuj powiększenie",
@@ -11825,10 +11837,11 @@
   ],
   "f98692d4248cd7c5": "Nie udało się zmienić go w zwykły wątek",
   "7f7d9cafe0ef59ce": "Zmień w zwykły wątek",
-  "25acf871e04fd9e1": ["Przeniesienie na ", ["machine"], " po zakończeniu tej tury"],
   "baf64071cc2e04c5": "Wysłanie wiadomości zostawi go tutaj.",
   "a7035bda0397843c": "Nie udało się anulować przeniesienia",
   "7741c39a6118bd1b": "Zostaw tutaj",
+  "15a3ed8d82976526": "Przygotowywanie na drugim komputerze. Możesz pracować w innych wątkach.",
+  "2edbd72943cb8a3d": "Wysyłanie rozmowy i plików. Możesz pracować w innych wątkach.",
   "9fc74d4e879282e0": ["Przenoszenie na ", ["machine"], "…"],
   "fa8c2a354a92a66a": ["Ten wątek jest kontynuowany na ", ["machine"]],
   "99203222db28dd1c": "Ta kopia jest tylko do odczytu.",
@@ -11836,13 +11849,16 @@
   "8b89c0dbe806dc05": ["Nie udało się przenieść na ", ["machine"]],
   "54aa046892677e0e": "Spróbuj ponownie",
   "ad21c43bec138cbf": ["Nie udało się przenieść wątku na ", ["machine"]],
+  "4bf9a0873b2618c8": ["Sprawdzanie: ", ["machine"], "…"],
   "eb1ec0903b8ed338": "Ten komputer nie ma powiązanych komputerów.",
   "36b67972144524cb": "Powiąż jeden w Ustawieniach",
   "6984eaf8ef935d1e": "Przenieś wątek",
+  "5876a5055aedbd50": "Powiąż i przenieś",
   "66e4b3e778f6dc5b": ["Przenieś na ", ["machine"]],
+  "2756e04d7d32a352": "Wczytywanie komputerów…",
+  "49d1be29d40cbc2f": "Jeszcze niepowiązany",
   "5c22704c8f35eb62": "Kontynuuj na innym komputerze",
   "f174b5d3c91658f9": "Wątek przenosi się z rozmową i kodem, łącznie z niewypchniętymi commitami i niezatwierdzonymi zmianami. Ta kopia staje się tylko do odczytu.",
-  "619892264737e0aa": "Odpytywanie powiązanych komputerów…",
   "560be3ec0622a04c": "w toku",
   "f854bef94bef8739": "zakończone niepowodzeniem",
   "5eec9a47686ed263": "zatrzymane",
@@ -14835,7 +14851,17 @@
   "ec4bf0bce12d6b9c": "Podlinkowywanie...",
   "3e42814d5a07cf27": "Podlinkuj",
   "2fa87a620c5db1e0": "Podlinkuj pull requesta",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " chce scalić do ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " chce scalić do ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Nie udało się zapisać dostępu opiekuna",
   "0132728080519974": [
     "Nie udało się skopiować linku do ",
@@ -16700,7 +16726,14 @@
   "90084d8fffa782d8": "Powiązane przez Ciebie",
   "d7ed527e069220cf": "Utworzone z tego wątku",
   "8f6d43742110dd63": "Powiązane przez agenta",
-  "a3d03da7c8b9912e": ["powiązano", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "powiązano",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Znalezione w stacku",
   "edd5611a96a67013": "Odrzucone",
   "3d6039f3e56f6448": "Oczekiwanie na stan hosta",
@@ -17479,7 +17512,12 @@
     [
       "count",
       "plural",
-      { "few": "sekundy", "many": "sekund", "one": "sekunda", "other": "sekundy" }
+      {
+        "few": "sekundy",
+        "many": "sekund",
+        "one": "sekunda",
+        "other": "sekundy"
+      }
     ]
   ],
   "ec045fc4902f8611": "Interwał sprawdzania stanu dostawcy",
@@ -25527,8 +25565,21 @@
   "a0a40e4f3b7652dd": [["label"], ": wpisy"],
   "6bfbb7478e35f0f6": "słownik",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" przez ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " przez ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Nie udało się wstawić instrukcji umiejętności. Wybierz kompletny, czytelny lokalny plik umiejętności.",
   "c626556267b04869": "Nie wysłano podyktowanej wiadomości. Zabezpiecz lub usuń klucze w pierwotnej wersji roboczej i wyślij ponownie.",
@@ -25552,11 +25603,21 @@
     " w ustawieniach Kontroli wersji."
   ],
   "a21254b9f28477f8": ["Konto ", ["label"], " dla ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Domyślne (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Domyślne (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Domyślne",
   "9074ac3bf0bf490a": [
     "Ten login nie jest już zalogowany, więc ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " używa konta domyślnego."
   ],
   "4e1b110c75783939": "Usuń nadpisanie",

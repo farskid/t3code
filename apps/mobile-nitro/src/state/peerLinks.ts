@@ -29,9 +29,13 @@ import {
 } from "./environments.ts";
 import { appAtomRegistry } from "./registry.ts";
 import { environmentServerConfigsAtom } from "./threadList.ts";
+import { environmentThreadShells } from "./threads.ts";
 
 export const peerLinkEnvironment = createPeerLinkEnvironmentAtoms(connectionAtomRuntime);
-export const threadHandoffEnvironment = createThreadHandoffEnvironmentAtoms(connectionAtomRuntime);
+export const threadHandoffEnvironment = createThreadHandoffEnvironmentAtoms(
+  connectionAtomRuntime,
+  environmentThreadShells.quietThreadShellAtom,
+);
 
 const mintPairingCode = createPeerPairingCodeCommand(connectionAtomRuntime);
 
@@ -57,11 +61,12 @@ export function useCanMoveThreads(environmentId: EnvironmentId | null): boolean 
 export function useLinkableMachines(
   environmentId: EnvironmentId,
   enabled = true,
+  readLinks = enabled,
 ): ReadonlyArray<LinkableMachine> {
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
   const links = useAtomValue(
-    enabled ? peerLinkEnvironment.list({ environmentId, input: {} }) : NO_LINKS,
+    readLinks ? peerLinkEnvironment.list({ environmentId, input: {} }) : NO_LINKS,
   );
   if (!enabled) return [];
   return linkableMachines({

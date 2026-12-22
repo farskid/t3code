@@ -225,6 +225,8 @@
   "883d489d2c10e9c0": ["Godkänd för ", ["machine"]],
   "9438f05ee269d191": "Avböjd",
   "d507ee6caf81d7fd": "Stängd",
+  "d2087c52ee9a5e5d": ["Flyttas till ", ["machine"], " när klar"],
+  "db465c51ab20bcde": ["Flyttas till ", ["machine"], " när arbetet är klart"],
   "127f416f5b8ac336": "macOS kan räkna in lokala agenter och deras verktyg i minnesanvändningen för T3 Code.",
   "0720c6a62e83b5b4": [
     "Lokala agenter och deras verktyg använder cirka ",
@@ -8367,7 +8369,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäran", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "ändringsbegäran",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8376,7 +8382,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäranden", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "ändringsbegäranden",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -8645,6 +8655,7 @@
   "37217296b2d03faf": "Flytta till projekt…",
   "73b1134b02efda15": "Fortsätt på en annan dator…",
   "be9c6f9e4e9bd781": "Gör om till projekt",
+  "71d6b85f86f3fc7f": ["Fortsätt på ", ["machine"], "…"],
   "662e3aee2fab6995": "Beteende för automatisk markering som klar",
   "b342eb56e62beedd": "Följ inställningarna",
   "8f769eaef1b7d7e8": "Aldrig",
@@ -9904,22 +9915,15 @@
   "7a2d510eac9e4587": "Gästlänken har gått ut",
   "a43197fc01c3931b": "Tråden kunde inte flyttas.",
   "f8aff030f772cdeb": "Dator att fortsätta på",
-  "95aa1ee493ef0d9d": "Frågar länkade maskiner…",
   "3142a6397a47397d": "Välj en dator",
-  "bd89fcb9c155edd4": [["machine"], " (inte länkad än)"],
-  "abb2b1c0ab8a69cf": [
-    "Den här maskinen är inte länkad till ",
-    ["machine"],
-    " än. När tråden flyttas länkas de först, med en kod som den här enheten skapar där. Välj vad agenter här får göra där."
-  ],
   "0f07629ec19e8b16": "Det finns inget tillgängligt projekt på den här maskinen.",
   "ecda9fcf706022e0": "Lägg till projekt och flytta",
   "f857fb59247dda45": "Flytta den här tråden till en annan maskin?",
   "1ad453f8658db1fe": "Den flyttas med sin konversation och sin kod, även ändringar som inte har committats. Den här kopian blir skrivskyddad.",
   "6b2743e5e1d65c18": "Bara den som kan köra agenter på den här datorn kan flytta tråden eller avböja.",
+  "29579acf413d3efc": "Tråden arbetar. Den flyttas när arbetet är klart.",
   "21d0ab2cb7685f9c": "Inte nu",
   "599ad83173ef7607": "Flytta",
-  "8d565e4ae2a09706": "Länka och flytta",
   "7a8be2a02eeeb420": ["Expanderad förhandsvisning av ", ["title"]],
   "d14a69aabac45068": "Zooma ut",
   "f4dee37d2c7da429": "Återställ zoom",
@@ -10768,10 +10772,11 @@
   ],
   "f98692d4248cd7c5": "Det gick inte att göra den till en vanlig tråd",
   "7f7d9cafe0ef59ce": "Gör till vanlig tråd",
-  "25acf871e04fd9e1": ["Flyttas till ", ["machine"], " när den här omgången är klar"],
   "baf64071cc2e04c5": "Om du skickar ett meddelande stannar den här i stället.",
   "a7035bda0397843c": "Det gick inte att avbryta flytten",
   "7741c39a6118bd1b": "Behåll den här",
+  "15a3ed8d82976526": "Förbereds på den andra datorn. Du kan arbeta i andra trådar.",
+  "2edbd72943cb8a3d": "Skickar konversationen och filerna. Du kan arbeta i andra trådar.",
   "9fc74d4e879282e0": ["Flyttas till ", ["machine"], "…"],
   "fa8c2a354a92a66a": ["Den här tråden fortsätter på ", ["machine"]],
   "99203222db28dd1c": "Den här kopian är skrivskyddad.",
@@ -10779,13 +10784,16 @@
   "8b89c0dbe806dc05": ["Det gick inte att flytta till ", ["machine"]],
   "54aa046892677e0e": "Försök igen",
   "ad21c43bec138cbf": ["Det gick inte att flytta tråden till ", ["machine"]],
+  "4bf9a0873b2618c8": ["Kontrollerar ", ["machine"], "…"],
   "eb1ec0903b8ed338": "Den här datorn har inga länkade datorer.",
   "36b67972144524cb": "Länka en i Inställningar",
   "6984eaf8ef935d1e": "Flytta tråd",
+  "5876a5055aedbd50": "Länka och flytta",
   "66e4b3e778f6dc5b": ["Flytta till ", ["machine"]],
+  "2756e04d7d32a352": "Läser in datorer…",
+  "49d1be29d40cbc2f": "Inte länkad än",
   "5c22704c8f35eb62": "Fortsätt på en annan dator",
   "f174b5d3c91658f9": "Tråden flyttas med sin konversation och sin kod, inklusive commits som du inte har pushat och ändringar som inte är committade. Den här kopian blir skrivskyddad.",
-  "619892264737e0aa": "Frågar länkade datorer…",
   "560be3ec0622a04c": "körs",
   "f854bef94bef8739": "misslyckad",
   "5eec9a47686ed263": "stoppad",
@@ -13620,7 +13628,17 @@
   "ec4bf0bce12d6b9c": "Länkar...",
   "3e42814d5a07cf27": "Länka",
   "2fa87a620c5db1e0": "Länka pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " vill merga in i ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " vill merga in i ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Kunde inte spara underhållaråtkomst",
   "0132728080519974": [
     "Kunde inte kopiera länken till ",
@@ -15288,7 +15306,14 @@
   "90084d8fffa782d8": "Länkad av dig",
   "d7ed527e069220cf": "Skapad från den här tråden",
   "8f6d43742110dd63": "Länkad av agenten",
-  "a3d03da7c8b9912e": ["länkad", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "länkad",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Hittad i stacken",
   "edd5611a96a67013": "Avfärdad",
   "3d6039f3e56f6448": "Väntar på värdens status",
@@ -15320,10 +15345,24 @@
   "5f029a6440de2840": "Länkade objekt är inte tillgängliga",
   "f4c3f09d10b451b3": "Trådens miljö är inte tillgänglig.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " länkad"], "other": [["count"], " länkade"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " länkad"],
+        "other": [["count"], " länkade"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " öppen"], "other": [["count"], " öppna"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " öppen"],
+        "other": [["count"], " öppna"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Bevakar: agenten vaknar när kontrollerna är klara, någon kommenterar eller grenen får konflikter",
   "15a560968264b0ed": "Öppna",
@@ -16005,7 +16044,16 @@
   "e05df18a60c4310e": "Delad policy",
   "1a242d5421628927": "Styr om bakgrundsarbete får köras efter att ett prenumererat intervall har utlösts.",
   "77fdf9a4e5c0285d": "Uppdatera status för fjärrgrenar i bakgrunden.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "sekund", "other": "sekunder" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "sekund",
+        "other": "sekunder"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall för leverantörshälsa",
   "bae66b38e31db722": "Uppdatera leverantörernas tillgänglighet, versioner och autentiseringsstatus. Uppdateringar av modellkatalogen följer leverantörens uppdateringskontroller.",
   "4105164e21ea3baf": "Strömövervakning av värd",
@@ -23639,8 +23687,21 @@
   "a0a40e4f3b7652dd": ["Poster i ", ["label"]],
   "6bfbb7478e35f0f6": "ordlistan",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Det gick inte att infoga färdighetens instruktioner. Välj en fullständig, läsbar lokal färdighetsfil.",
   "c626556267b04869": "Dikteringen skickades inte. Spara nycklarna säkert eller ta bort dem från det ursprungliga utkastet och skicka igen.",
@@ -23664,11 +23725,21 @@
     " i inställningarna för versionshantering."
   ],
   "a21254b9f28477f8": [["label"], "-konto för ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Standard (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Standard (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Standard",
   "9074ac3bf0bf490a": [
     "Den här inloggningen är inte längre inloggad, så ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " använder standardkontot."
   ],
   "4e1b110c75783939": "Ta bort åsidosättning",

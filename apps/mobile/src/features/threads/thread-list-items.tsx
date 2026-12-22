@@ -39,6 +39,7 @@ import {
 } from "@t3tools/contracts";
 import { toServerClock } from "@t3tools/client-runtime/clock";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { threadMovingLabel } from "@t3tools/client-runtime/handoff-request";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { canMarkThreadUnread } from "@t3tools/client-runtime/state/thread-selection";
@@ -1535,6 +1536,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     onStartMultiSelect,
     onToggleMultiSelect,
   } = props;
+  const movingLabel = threadMovingLabel(thread.handoff, m);
   const snoozedRow = props.snoozed === true;
   const pinnedRow = props.pinned === true;
   const selectionMode = props.selectionMode === true;
@@ -1971,8 +1973,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
               id: "continue-elsewhere",
               title: gt`Continue on another machine`,
               image: "arrow.up.right",
-              // The server refuses a move while a turn runs.
-              attributes: { disabled: !threadCanArchive(thread.runtime) },
             } satisfies MenuAction,
           ]
         : []),
@@ -2343,8 +2343,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       !props.preview && !selectionMode && prBadgeLabel
         ? { label: prBadgeLabel, onPress: handleOpenPullRequests }
         : null,
-    environmentLabel: props.environmentLabel,
-    environmentMachine: props.environmentMachine,
+    environmentLabel: movingLabel ?? props.environmentLabel,
+    environmentMachine: movingLabel === null ? props.environmentMachine : undefined,
     agents: providerInstance
       ? {
           instance: providerInstance,

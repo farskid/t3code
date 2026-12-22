@@ -8,7 +8,11 @@ import {
   threadRuntimeCanArchive,
   workingDurationShownMs,
 } from "@t3tools/client-runtime/state/models";
-import { threadCanChangeProject } from "@t3tools/client-runtime/state/peerLinks";
+import { threadMovingLabel } from "@t3tools/client-runtime/handoff-request";
+import {
+  threadCanChangeProject,
+  threadCanStartHandoff,
+} from "@t3tools/client-runtime/state/peerLinks";
 import { canMarkThreadUnread } from "@t3tools/client-runtime/state/thread-selection";
 import type {
   EnvironmentProject,
@@ -827,6 +831,7 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
   const { thread, context, live } = props;
   const card = threadCardStatus(thread, props.wokeAt, context);
   const pr = threadPrBadge(thread);
+  const movingLabel = threadMovingLabel(thread.handoff, m);
   const outline = props.outline;
   const provider = threadCardProvider(thread, context);
   const fadeOpacity = card.fade ? FADE_OPACITY : 1;
@@ -872,8 +877,8 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
                 color: prColor(theme, pr),
                 ...(live ? { onPress: () => live.onOpenPullRequest(pr) } : {}),
               },
-        environmentLabel: context.environmentLabel,
-        environmentMachine: context.machine,
+        environmentLabel: movingLabel ?? context.environmentLabel,
+        environmentMachine: movingLabel === null ? context.machine : undefined,
         agents: provider,
         subagents: thread.runningSubagentCount ?? 0,
         timeLabel: props.timeLabel,
@@ -1023,6 +1028,8 @@ function defaultThreadCard(
   const card = threadCardStatus(thread, props.wokeAt, context);
   const cardTitleParts = searchTitleParts(thread.title, context.titleQuery);
   const pr = threadPrBadge(thread);
+  const movingLabel = threadMovingLabel(thread.handoff, m);
+  const environmentLabel = movingLabel ?? context.environmentLabel;
   const provider = threadCardProvider(thread, context);
   const fadeOpacity = card.fade ? FADE_OPACITY : 1;
   const fadeStyle = card.fade ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE;
@@ -1125,9 +1132,9 @@ function defaultThreadCard(
           >
             {error.text}
           </Text>
-        ) : context.environmentLabel !== null ? (
+        ) : environmentLabel !== null ? (
           <View layout={ENV_ROW_LAYOUT}>
-            {context.machine === undefined ? null : (
+            {movingLabel !== null || context.machine === undefined ? null : (
               <Icon
                 name={ENVIRONMENT_MACHINE_SYMBOLS[context.machine]}
                 size={13}
@@ -1143,7 +1150,7 @@ function defaultThreadCard(
               layout={FLEX_SHRINK_ONE_LAYOUT}
               style={fadeStyle}
             >
-              {context.environmentLabel}
+              {environmentLabel}
             </Text>
           </View>
         ) : (
@@ -1474,10 +1481,7 @@ function ThreadListRowView(props: ThreadRowData) {
       threadCanChangeProject(thread) &&
       thread.archivedAt === null;
     const canContinueElsewhere =
-      handoffPermitted &&
-      offersLinkedEnvironments(config) &&
-      thread.handoff?.state !== "departed" &&
-      thread.handoff?.state !== "departing";
+      handoffPermitted && offersLinkedEnvironments(config) && threadCanStartHandoff(thread.handoff);
     const canGroupThreads = canOperate && config?.settings.threadGroupsEnabled === true;
     const threadGroups = canGroupThreads
       ? appAtomRegistry.get(environmentThreadShells.listedThreadGroupsAtom)
@@ -2153,7 +2157,6 @@ function threadRowMenu(input: {
             id: "continue-elsewhere",
             title: m(msg("Continue on another machine")),
             image: "arrow.up.right",
-            disabled: !threadRuntimeCanArchive(thread.runtime),
           },
         ]
       : []),

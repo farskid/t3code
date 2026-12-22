@@ -29,6 +29,7 @@ export type ThreadActionMenuId =
   | "share-guest"
   | "move-workspace"
   | "continue-elsewhere"
+  | `continue-on:${string}`
   | "copy"
   | "copy-path"
   | "copy-branch"
@@ -155,7 +156,23 @@ export type SidebarThreadMenuState = Omit<
   readonly supports: Omit<ThreadActionMenuState["supports"], "autoSettleOptOut">;
   /** Delete asks first only while the confirm setting is on, so only then does it read Delete…. */
   readonly confirmsDelete: boolean;
+  /** The linked machines to name under Hand off. */
+  readonly handoffTargets?: ReadonlyArray<{
+    readonly environmentId: string;
+    readonly label: string;
+  }>;
 };
+
+/** Past this many machines, the dialog's list reads better than a submenu. */
+const MAX_NAMED_HANDOFF_TARGETS = 8;
+
+/** The machines Hand off names, or null to offer the picker: with none, too many, or two alike. */
+function namedHandoffTargets<Target extends { readonly label: string }>(
+  targets: ReadonlyArray<Target> = [],
+): ReadonlyArray<Target> | null {
+  if (targets.length === 0 || targets.length > MAX_NAMED_HANDOFF_TARGETS) return null;
+  return new Set(targets.map((target) => target.label)).size === targets.length ? targets : null;
+}
 
 /**
  * Local navigation, read markers, and copying remain available to read-only clients. Organize and
@@ -447,19 +464,33 @@ export function buildSidebarThreadMenuItems(
         ]
       : []),
   ];
+  const named = state.canContinueElsewhere ? namedHandoffTargets(state.handoffTargets) : null;
+  // A lone machine stands outside the Hand off submenu, so its name needs a verb.
+  const standalone = named?.length === 1 && !state.canShareWithGuest;
   const handOff: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
-    ...(state.canContinueElsewhere
+    ...(named
+      ? named.map((target) => ({
+          id: `continue-on:${target.environmentId}` as const,
+          label: standalone
+            ? resolve(msg`Continue on ${{ machine: target.label }}…`)
+            : target.label,
+        }))
+      : state.canContinueElsewhere
+        ? [
+            {
+              id: "continue-elsewhere" as const,
+              label: resolve(msg("Continue on another machine…")),
+            },
+          ]
+        : []),
+    ...(state.canShareWithGuest
       ? [
           {
-            id: "continue-elsewhere" as const,
-            label: resolve(msg("Continue on another machine…")),
-            // A move waits for nothing: the server refuses one while a turn runs.
-            disabled: state.isRunning,
+            id: "share-guest" as const,
+            label: resolve(msg("Share with guest…")),
+            separatorBefore: named !== null,
           },
         ]
-      : []),
-    ...(state.canShareWithGuest
-      ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest…")) }]
       : []),
   ];
   const groupedItems = joinMenuGroups([
@@ -644,8 +675,6 @@ export function buildThreadActionMenuItems(
             id: "continue-elsewhere" as const,
             label: resolve(msg("Continue on another machine…")),
             icon: "monitor-up",
-            // A move waits for nothing: the server refuses one while a turn runs.
-            disabled: state.isRunning,
           },
         ]
       : []),
