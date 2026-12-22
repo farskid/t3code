@@ -1379,10 +1379,10 @@ const make = Effect.gen(function* () {
       const { runs } = yield* threads
         .getThreadRecords(input.threadId, ["runs"])
         .pipe(Effect.mapError(notFound));
-      // A turn that came and went during the lookup may be a message that keeps the thread here.
+      // A turn that ended during the lookup may have brought a message that keeps the thread here.
       const busy =
         runs.at(-1)?.id !== records.runs.at(-1)?.id ||
-        runs.some((run) =>
+        [...records.runs, ...runs].some((run) =>
           ORCHESTRATION_V2_HANDOFF_BLOCKING_RUN_STATUSES.some((status) => status === run.status),
         );
       const base = {

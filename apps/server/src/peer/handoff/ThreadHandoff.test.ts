@@ -22,6 +22,7 @@ import * as Deferred from "effect/Deferred";
 import * as Fiber from "effect/Fiber";
 import * as Context from "effect/Context";
 import * as Queue from "effect/Queue";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -860,6 +861,79 @@ it.live("a running thread moves once its turn and subagent end, with the subagen
       );
     }),
   ).pipe(Effect.provide(layerTestHost)),
+);
+
+it.live(
+  "a message sent while the other machine is asked for its projects keeps the thread here",
+  () =>
+    Effect.gen(function* () {
+      const nativeFetch = yield* FetchHttpClient.Fetch;
+      const asked = Promise.withResolvers<void>();
+      const answer = Promise.withResolvers<void>();
+      const fetch: typeof nativeFetch = async (input, init) => {
+        const body = init?.body;
+        if (body instanceof Uint8Array && Buffer.from(body).includes("t3_project_list")) {
+          asked.resolve();
+          await answer.promise;
+        }
+        return nativeFetch(input, init);
+      };
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const path = yield* Path.Path;
+          const { root, laptopRepo, boxRepo } = yield* makeRepos;
+          const turns = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+          const b = yield* serveBox(boxRepo, path.join(root, "box-state"), turns);
+          const releases = yield* Queue.unbounded<void>();
+          const a = yield* makeLaptop(laptopRepo, turns, Queue.take(releases));
+          yield* linkTo(a.links, b, "full-access");
+          yield* seedThread(a, laptopRepo).pipe(Effect.forkScoped);
+          const running = (yield* until(a.orchestrator, threadId, (projection) =>
+            projection.runs.some((run) => run.status === "running"),
+          )).runs.at(-1)!;
+          const move = yield* a.handoff
+            .start({ threadId, environmentId: box.environmentId })
+            .pipe(Effect.flip, Effect.forkScoped);
+          yield* Effect.promise(() => asked.promise);
+          // Steered into the running turn, so it starts no turn of its own.
+          const sentAt = yield* DateTime.now;
+          yield* a.sink.write({
+            events: [
+              {
+                type: "message.updated",
+                threadId,
+                runId: running.id,
+                id: EventId.make("event:laptop:steer"),
+                occurredAt: sentAt,
+                payload: {
+                  id: MessageId.make("message:laptop:steer"),
+                  threadId,
+                  runId: running.id,
+                  nodeId: running.rootNodeId,
+                  role: "user",
+                  text: "Check the retry path too.",
+                  attachments: [],
+                  streaming: false,
+                  createdBy: "user",
+                  creationSource: "web",
+                  createdAt: sentAt,
+                  updatedAt: sentAt,
+                },
+              },
+            ],
+          });
+          yield* Queue.offer(releases, undefined);
+          yield* idle(a.orchestrator, threadId);
+          answer.resolve();
+          expect((yield* Fiber.join(move)).message).toBe(
+            "A message sent in the meantime keeps this thread here.",
+          );
+          expect(
+            (yield* a.orchestrator.getThreadProjection(threadId)).thread.handoff,
+          ).toBeUndefined();
+        }),
+      ).pipe(Effect.provideService(FetchHttpClient.Fetch, fetch));
+    }).pipe(Effect.provide(layerTestHost)),
 );
 
 it.live("moves only this No project folder and resumes once after a lost reply", () =>
