@@ -596,10 +596,10 @@ const make = Effect.gen(function* () {
       .set(secretName, new TextEncoder().encode(issued.access_token))
       .pipe(Effect.catch(failStorage));
     // A token no row names could never be removed.
-    const previous = yield* Effect.gen(function* () {
+    const { previous, saved, urlsJson } = yield* Effect.gen(function* () {
       const urlsJson = yield* encodeUrls(origins).pipe(Effect.catch(failStorage));
       const previous = yield* readRow(peer.environmentId);
-      yield* sql`
+      const saved = yield* sql`
         INSERT INTO peer_environment_links (
           environment_id, secret_name, label, urls_json, access, linked_at, expires_at,
           last_reached_at, last_error, fenced
@@ -618,9 +618,21 @@ const make = Effect.gen(function* () {
           expires_at = excluded.expires_at,
           last_reached_at = excluded.last_reached_at,
           last_error = NULL
+        WHERE ${keepLinked ? 1 : 0} = 0 OR fenced = 0 OR expires_at <= ${DateTime.formatIso(now)}
+        RETURNING environment_id
       `.pipe(Effect.catch(failStorage));
-      return previous;
+      return { previous, saved: saved.length > 0, urlsJson };
     }).pipe(Effect.onError(() => secrets.remove(secretName).pipe(Effect.ignore)));
+    if (!saved) {
+      // Someone else linked it during the sign-in, so this sign-in goes unused.
+      yield* secrets.remove(secretName).pipe(Effect.ignore);
+      yield* revokeAtPeer(peer.environmentId, urlsJson, issued.access_token);
+      const kept = yield* readRow(peer.environmentId);
+      return {
+        link: Option.isSome(kept) ? yield* toLink(kept.value) : linked,
+        alreadyLinked: true,
+      };
+    }
     // Linking again replaces the old token and ends its session there, as unlinking does.
     // A racing link may leave its own behind; it is unused either way.
     if (Option.isSome(previous) && previous.value.secret_name !== secretName) {
