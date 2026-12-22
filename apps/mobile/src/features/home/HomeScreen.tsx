@@ -895,6 +895,7 @@ export function HomeScreen(props: HomeScreenProps) {
     titleRegenerationEnvironmentIds,
     snoozePresetsByEnvironmentId,
     rowPermissionsByEnvironmentId,
+    handoffTargetsByEnvironmentId,
     environmentLabelsById,
     searchQuery: props.searchQuery,
     selectedThreadKey,

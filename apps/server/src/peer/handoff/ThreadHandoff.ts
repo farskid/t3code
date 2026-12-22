@@ -345,6 +345,16 @@ const make = Effect.gen(function* () {
       ),
     );
 
+  /** Fails with why the other machine cannot be reached, for a check that asks it nothing else. */
+  const requireAnswer = (environmentId: EnvironmentId) =>
+    links
+      .resolve(environmentId)
+      .pipe(
+        Effect.mapError(
+          (cause) => new ThreadHandoffError({ reason: "failed", message: cause.message, cause }),
+        ),
+      );
+
   const inspectRemoteProject = Effect.fn("ThreadHandoff.inspectRemoteProject")(function* (
     scope: McpInvocationContext.McpThreadInvocationScope,
     environmentId: EnvironmentId,
@@ -362,6 +372,7 @@ const make = Effect.gen(function* () {
             .resolve(here.workspaceRoot)
             .pipe(Effect.orElseSucceed(() => null)))?.canonicalKey;
     if (key === undefined) {
+      yield* requireAnswer(environmentId);
       return {
         projectId: null,
         projectSelectionRequired: true,
@@ -1106,7 +1117,7 @@ const make = Effect.gen(function* () {
         environmentId === undefined
           ? links.list
           : links.get(environmentId).pipe(
-              // Asking for its projects below shows whether it answers.
+              // The check below asks it, which shows whether it answers.
               Effect.map((link) =>
                 Option.toArray(link).map((found) => ({
                   ...found,
@@ -1150,7 +1161,14 @@ const make = Effect.gen(function* () {
                       : "This link is read-only, so nothing can be moved over it.",
               };
             }
-            if (scratch) return { ...destination, projectId: null, reason: null };
+            const cannotMove = (error: ThreadHandoffError) =>
+              Effect.succeed({ ...destination, projectId: null, reason: error.message });
+            if (scratch) {
+              return yield* requireAnswer(link.environmentId).pipe(
+                Effect.as({ ...destination, projectId: null, reason: null }),
+                Effect.catch(cannotMove),
+              );
+            }
             if (notGit) {
               return {
                 ...destination,
@@ -1165,9 +1183,7 @@ const make = Effect.gen(function* () {
               records.thread.projectId,
             ).pipe(
               Effect.map((match) => ({ ...destination, ...match })),
-              Effect.catch((error) =>
-                Effect.succeed({ ...destination, projectId: null, reason: error.message }),
-              ),
+              Effect.catch(cannotMove),
             );
           }),
         { concurrency: 4 },

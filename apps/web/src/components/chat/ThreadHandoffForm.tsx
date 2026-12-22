@@ -50,6 +50,8 @@ export function ThreadHandoffForm(props: {
   readonly target?: EnvironmentId | undefined;
   /** Set by a dialog, which closes as the move starts: the thread's own notice shows the rest. */
   readonly dialog?: { readonly isOpen: () => boolean; readonly close: () => void };
+  /** The agent's ask is being declined, so nothing may start meanwhile. */
+  readonly declining?: boolean;
   readonly children: (parts: {
     readonly fields: ReactNode;
     readonly submit: ReactNode;
@@ -101,7 +103,7 @@ export function ThreadHandoffForm(props: {
         }),
   );
   const check = handoffCheck({ chosen, answer: checked.data, request });
-  const disabled = submitting || !canMove;
+  const disabled = submitting || props.declining === true || !canMove;
   const project = useHandoffProject(
     props.threadRef,
     chosen?.environmentId,

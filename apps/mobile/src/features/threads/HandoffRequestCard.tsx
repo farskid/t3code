@@ -80,19 +80,28 @@ function PendingHandoffRequest(props: {
           {gt`It moves with its conversation and its code, uncommitted changes included. This copy becomes read-only.`}
         </Text>
       </View>
-      <ThreadHandoffForm threadRef={{ environmentId, threadId: item.threadId }} request={item} />
-      {error === null ? null : (
-        <Text accessibilityRole="alert" className="font-sans text-sm text-danger-foreground">
-          {error}
-        </Text>
-      )}
-      <Button
-        label={gt`Not now`}
-        tone="text"
-        loading={declining}
-        disabled={declining || !mayAnswer}
-        onPress={() => void decline()}
-      />
+      <ThreadHandoffForm
+        threadRef={{ environmentId, threadId: item.threadId }}
+        request={item}
+        declining={declining}
+      >
+        {(busy) => (
+          <>
+            {error === null ? null : (
+              <Text accessibilityRole="alert" className="font-sans text-sm text-danger-foreground">
+                {error}
+              </Text>
+            )}
+            <Button
+              label={gt`Not now`}
+              tone="text"
+              loading={declining}
+              disabled={busy || declining || !mayAnswer}
+              onPress={() => void decline()}
+            />
+          </>
+        )}
+      </ThreadHandoffForm>
     </View>
   );
 }

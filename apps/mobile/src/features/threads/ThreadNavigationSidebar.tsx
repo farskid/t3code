@@ -536,6 +536,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     titleRegenerationEnvironmentIds,
     snoozePresetsByEnvironmentId,
     rowPermissionsByEnvironmentId,
+    handoffTargetsByEnvironmentId,
     threadSearchMatchByKey,
     rowLayout,
     threadSwipes,

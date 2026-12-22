@@ -20,7 +20,7 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react-native";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
@@ -52,6 +52,10 @@ export function ThreadHandoffForm(props: {
   readonly target?: EnvironmentId | undefined;
   /** Set by a sheet, which closes as the move starts: the thread's own notice shows the rest. */
   readonly sheet?: { readonly isOpen: () => boolean; readonly close: () => void };
+  /** The agent's ask is being declined, so nothing may start meanwhile. */
+  readonly declining?: boolean;
+  /** What goes under the button, told whether a move is starting. */
+  readonly children?: (busy: boolean) => ReactNode;
 }) {
   const { request, sheet } = props;
   const { environmentId, threadId } = props.threadRef;
@@ -74,6 +78,7 @@ export function ThreadHandoffForm(props: {
   const [error, setError] = useState<string | null>(null);
   // Two taps can land before a re-render; this guard is synchronous.
   const inFlight = useRef(false);
+  const locked = busy || props.declining === true;
   // A message in the outbox exists only on this device, and a moved thread refuses it.
   const outboxWaiting = useQueuedThreadKeys().has(threadKey);
 
@@ -105,7 +110,7 @@ export function ThreadHandoffForm(props: {
     props.threadRef,
     chosen?.environmentId,
     mayMove && check.needsProject,
-    busy || !canMove,
+    locked || !canMove,
     check.option?.projectChoices,
     request?.id,
   );
@@ -203,7 +208,7 @@ export function ThreadHandoffForm(props: {
               {...(machine.toLink === null ? {} : { description: gt`Not linked yet` })}
               selected={chosen?.environmentId === machine.environmentId}
               separated={index > 0}
-              disabled={busy || !canMove}
+              disabled={locked || !canMove}
               onPress={() => {
                 setPicked(machine.environmentId);
                 setError(null);
@@ -222,7 +227,7 @@ export function ThreadHandoffForm(props: {
               .map((choice) => m(choice.label))
               .join()}
             valuePosition="below"
-            disabled={busy}
+            disabled={locked}
             onPress={() =>
               Dialog.choose(
                 gt`What agents here may do there`,
@@ -253,9 +258,10 @@ export function ThreadHandoffForm(props: {
         tone="primary"
         fullWidth
         loading={busy}
-        disabled={busy || outboxWaiting || !canMove || !mayMove || !action.ready}
+        disabled={locked || outboxWaiting || !canMove || !mayMove || !action.ready}
         onPress={() => void move()}
       />
+      {props.children?.(busy)}
     </>
   );
 }

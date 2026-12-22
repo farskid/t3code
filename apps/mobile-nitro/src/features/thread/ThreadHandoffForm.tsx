@@ -24,7 +24,7 @@ import {
 import * as Cause from "effect/Cause";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Text, View } from "nitro-ui-renderer";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
@@ -111,6 +111,10 @@ export function ThreadHandoffForm(props: {
   readonly target?: EnvironmentId | undefined;
   /** Set by a sheet, which closes as the move starts: the thread's own notice shows the rest. */
   readonly sheet?: { readonly isOpen: () => boolean; readonly close: () => void };
+  /** The agent's ask is being declined, so nothing may start meanwhile. */
+  readonly declining?: boolean;
+  /** What goes under the button, told whether a move is starting. */
+  readonly children?: (busy: boolean) => ReactNode;
 }) {
   const { request, sheet } = props;
   const { environmentId, threadId } = props.threadRef;
@@ -123,6 +127,7 @@ export function ThreadHandoffForm(props: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
+  const locked = busy || props.declining === true;
   const isQueued = (entries: ReadonlyArray<ScopedThreadRef>) =>
     entries.some((entry) => entry.environmentId === environmentId && entry.threadId === threadId);
   const outboxWaiting = useAtomValue(threadOutboxAtom, isQueued);
@@ -163,7 +168,7 @@ export function ThreadHandoffForm(props: {
     props.threadRef,
     chosen?.environmentId,
     mayMove && check.needsProject,
-    busy || !canMove,
+    locked || !canMove,
     check.option?.projectChoices,
     request?.id,
   );
@@ -286,7 +291,7 @@ export function ThreadHandoffForm(props: {
               label={machine.label}
               {...(machine.toLink === null ? {} : { description: m(msg("Not linked yet")) })}
               selected={chosen?.environmentId === machine.environmentId}
-              disabled={busy || !canMove}
+              disabled={locked || !canMove}
               onPress={() => {
                 setPicked(machine.environmentId);
                 setError(null);
@@ -304,7 +309,7 @@ export function ThreadHandoffForm(props: {
               .map((choice) => m(choice.label))
               .join()}
             opensList
-            disabled={busy}
+            disabled={locked}
             onPress={() => void chooseAccess()}
           />
         </GroupedSection>
@@ -322,9 +327,10 @@ export function ThreadHandoffForm(props: {
         label={busy ? (chosen?.toLink ? m(msg("Linking…")) : m(msg("Moving…"))) : action.label}
         tone="primary"
         fullWidth
-        disabled={busy || outboxWaiting || !canMove || !mayMove || !action.ready}
+        disabled={locked || outboxWaiting || !canMove || !mayMove || !action.ready}
         onPress={() => void move()}
       />
+      {props.children?.(busy)}
     </View>
   );
 }

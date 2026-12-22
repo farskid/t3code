@@ -79,15 +79,24 @@ function PendingHandoffRequest(props: {
           )}
         </RequestNote>
       </View>
-      <ThreadHandoffForm threadRef={{ environmentId, threadId: item.threadId }} request={item} />
-      {error === null ? null : <RequestError message={error} />}
-      <Button
-        label={m(msg("Not now"))}
-        tone="text"
-        fullWidth
-        disabled={declining || !mayAnswer}
-        onPress={() => void decline()}
-      />
+      <ThreadHandoffForm
+        threadRef={{ environmentId, threadId: item.threadId }}
+        request={item}
+        declining={declining}
+      >
+        {(busy) => (
+          <>
+            {error === null ? null : <RequestError message={error} />}
+            <Button
+              label={m(msg("Not now"))}
+              tone="text"
+              fullWidth
+              disabled={busy || declining || !mayAnswer}
+              onPress={() => void decline()}
+            />
+          </>
+        )}
+      </ThreadHandoffForm>
     </Card>
   );
 }

@@ -90,7 +90,11 @@ function PendingHandoffRequest(props: {
             becomes read-only.
           </T>
         </p>
-        <ThreadHandoffForm threadRef={{ environmentId, threadId: item.threadId }} request={item}>
+        <ThreadHandoffForm
+          threadRef={{ environmentId, threadId: item.threadId }}
+          request={item}
+          declining={declining}
+        >
           {({ fields, submit, submitting }) => (
             <>
               {fields}

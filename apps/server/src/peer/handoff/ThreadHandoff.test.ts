@@ -5,6 +5,7 @@ import {
   CommandId,
   EnvironmentId,
   EventId,
+  IDLE_COMPACTION_TEXT,
   NodeId,
   linkOriginIsFenced,
   MessageId,
@@ -840,8 +841,22 @@ it.live("a running thread moves once its turn and subagent end, with the subagen
         projection.runs.every((run) => run.status === "completed"),
       );
       expect(turnEnded.thread.handoff?.state).toBe("pending");
-      // The subagent ends, then the turn its report starts here.
-      yield* Queue.offerAll(releases, [undefined, undefined]);
+      // T3 Code compacting the thread on its own is not someone writing to it. (The server drops
+      // `beforeCacheExpires` here: the thread is no warm Claude session.)
+      yield* a.orchestrator.dispatch({
+        type: "message.dispatch",
+        createdBy: "user",
+        creationSource: "web",
+        idleCompaction: "onReturn",
+        commandId: CommandId.make("command:idle-compact"),
+        threadId,
+        messageId: MessageId.make("message:idle-compact"),
+        text: IDLE_COMPACTION_TEXT,
+        attachments: [],
+        dispatchMode: { type: "start_immediately" },
+      });
+      // The compaction and the subagent end, then the turn its report starts here.
+      yield* Queue.offerAll(releases, [undefined, undefined, undefined]);
       const { thread } = yield* until(
         a.orchestrator,
         threadId,
@@ -958,6 +973,10 @@ it.live("moves only this No project folder and resumes once after a lost reply",
       expect((yield* a.handoff.options(threadId)).options).toEqual([
         { environmentId: box.environmentId, label: "Box", projectId: null, reason: null },
       ]);
+      yield* Ref.set(b.asleep, true);
+      const asleep = yield* a.handoff.options(threadId, box.environmentId);
+      expect(asleep.options[0]?.reason).toContain("Box did not answer");
+      yield* Ref.set(b.asleep, false);
       const link = path.join(folder, "hardlink");
       yield* fs.link(path.join(folder, "results", "notes.md"), link);
       const refused = yield* Effect.flip(
