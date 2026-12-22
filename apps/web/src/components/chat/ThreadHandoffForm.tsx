@@ -117,13 +117,15 @@ export function ThreadHandoffForm(props: {
     disabled,
     option?.projectChoices,
   );
+  // An answer from before the machine was linked has no option for it; a new one is on its way.
+  const checking = checked.data === null || (chosen?.toLink === null && option === undefined);
   const ready =
     chosen !== undefined &&
-    checked.data !== null &&
-    (chosen.toLink !== null || option !== undefined) &&
+    !checking &&
     (needsProject
       ? project.projectId !== undefined || project.clone !== undefined
-      : suggestedProject !== undefined || (option?.reason ?? null) === null);
+      : (option?.reason ?? null) === null ||
+        (suggestedProject !== undefined && option?.projectSelectionRequired === true));
 
   const move = async (projectId?: ProjectId) => {
     if (chosen === undefined || inFlight.current) return;
@@ -149,6 +151,7 @@ export function ThreadHandoffForm(props: {
         stop(failure);
         return;
       }
+      linked.refresh();
       // Closing the dialog while it linked is a change of mind.
       if (dialog && !dialog.isOpen()) return;
     }
@@ -183,12 +186,15 @@ export function ThreadHandoffForm(props: {
   const note =
     chosen === undefined || (chosen.toLink !== null && !needsProject)
       ? null
-      : checked.data === null
+      : checking
         ? checked.error === null
           ? gt`Checking ${{ machine: chosen.label }}…`
           : null
         : !ready || project.clone !== undefined
-          ? (option?.reason ?? gt`No project is available on this machine.`)
+          ? (option?.reason ??
+            (project.picker === null && project.clone === undefined
+              ? gt`No project is available on this machine.`
+              : null))
           : null;
 
   return props.children({

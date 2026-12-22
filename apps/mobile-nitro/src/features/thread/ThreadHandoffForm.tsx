@@ -42,17 +42,22 @@ import { GroupedSection } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { useTheme } from "../../ui/theme.ts";
-import { showAlert } from "../../ui/uikit.ts";
+import { chooseOption, showAlert } from "../../ui/uikit.ts";
 import { LINK_ACCESS_CHOICES } from "./LinkRequestCard.tsx";
 import { RequestError, RequestNote } from "./RequestCards.tsx";
 import { useHandoffProject } from "./useHandoffProject.tsx";
 
 const NOT_ASKED = Atom.make(AsyncResult.initial<never, never>(false));
 
+// A thread cannot be moved over a read-only link.
+const accessChoices = LINK_ACCESS_CHOICES.filter((choice) => choice.access !== "read-only");
+
 function ChoiceRow(props: {
   readonly label: string;
   readonly description?: string;
-  readonly selected: boolean;
+  readonly selected?: boolean;
+  /** Opens a list of choices on tap. */
+  readonly opensList?: boolean;
   readonly disabled: boolean;
   readonly onPress: () => void;
 }) {
@@ -89,6 +94,7 @@ function ChoiceRow(props: {
           </Text>
         ) : null}
       </View>
+      {props.opensList ? <Icon name="chevron.down" size={12} color={theme.muted} /> : null}
       {props.selected ? <Icon name="checkmark" size={16} color={theme.primaryText} /> : null}
     </Pressable>
   );
@@ -117,7 +123,8 @@ export function ThreadHandoffForm(props: {
     entries.some((entry) => entry.environmentId === environmentId && entry.threadId === threadId);
   const outboxWaiting = useAtomValue(threadOutboxAtom, isQueued);
 
-  const linked = useAtomValue(threadHandoffEnvironment.linked({ environmentId, input: {} }));
+  const linkedAtom = threadHandoffEnvironment.linked({ environmentId, input: {} });
+  const linked = useAtomValue(linkedAtom);
   const links = AsyncResult.getOrElse(linked, () => null)?.links;
   const machines = handoffMachines(
     links,
@@ -152,7 +159,9 @@ export function ThreadHandoffForm(props: {
   const needsProject =
     checked !== null &&
     suggestedProject === undefined &&
-    (chosen?.toLink ? checked.scratch !== true : option?.projectSelectionRequired === true);
+    (chosen?.toLink
+      ? mayMint && checked.scratch !== true
+      : option?.projectSelectionRequired === true);
   const project = useHandoffProject(
     props.threadRef,
     chosen?.environmentId,
@@ -161,13 +170,28 @@ export function ThreadHandoffForm(props: {
     option?.projectChoices,
     request?.id,
   );
+  // An answer from before the machine was linked has no option for it; a new one is on its way.
+  const checking = checked === null || (chosen?.toLink === null && option === undefined);
   const ready =
     chosen !== undefined &&
-    checked !== null &&
-    (chosen.toLink !== null ? mayMint : option !== undefined) &&
+    !checking &&
+    (chosen.toLink === null || mayMint) &&
     (needsProject
       ? project.projectId !== undefined || project.clone !== undefined
-      : suggestedProject !== undefined || (option?.reason ?? null) === null);
+      : (option?.reason ?? null) === null ||
+        (suggestedProject !== undefined && option?.projectSelectionRequired === true));
+
+  const chooseAccess = async () => {
+    const index = await chooseOption(
+      m(msg("What agents here may do there")),
+      accessChoices.map((choice) => ({
+        title: `${m(choice.label)} · ${m(choice.description)}`,
+        selected: choice.access === access,
+      })),
+    );
+    const choice = accessChoices[index];
+    if (choice !== undefined) setAccess(choice.access);
+  };
 
   const move = async () => {
     if (chosen === undefined || inFlight.current) return;
@@ -199,6 +223,7 @@ export function ThreadHandoffForm(props: {
         stop(failure);
         return;
       }
+      appAtomRegistry.refresh(linkedAtom);
       // Linking took a while: the sheet may be closed, and a message queued here meanwhile would
       // be stranded by the move.
       if ((sheet && !sheet.isOpen()) || isQueued(appAtomRegistry.get(threadOutboxAtom))) {
@@ -250,15 +275,17 @@ export function ThreadHandoffForm(props: {
             ? m(
                 msg`This device may not create a link on ${{ machine: chosen.label }}. Link it from Settings on a device that can.`,
               )
-            : checked === null
+            : checking
               ? queryError === null
                 ? m(msg`Checking ${{ machine: chosen.label }}…`)
                 : null
-              : !ready || project.clone !== undefined
-                ? (option?.reason ?? m(msg("No project is available on this machine.")))
-                : request === undefined && shell !== null && threadMoveWaits(shell)
-                  ? m(msg("The thread is working. It moves once that work finishes."))
-                  : null;
+              : (!ready || project.clone !== undefined) && option?.reason
+                ? option.reason
+                : !ready && project.picker === null
+                  ? m(msg("No project is available on this machine."))
+                  : request === undefined && shell !== null && threadMoveWaits(shell)
+                    ? m(msg("The thread is working. It moves once that work finishes."))
+                    : null;
 
   return (
     <View layout={{ gap: 12 }}>
@@ -280,17 +307,17 @@ export function ThreadHandoffForm(props: {
         </GroupedSection>
       ) : null}
       {chosen?.toLink && mayMint ? (
-        <GroupedSection title={m(msg("What agents here may do there"))}>
-          {LINK_ACCESS_CHOICES.filter((choice) => choice.access !== "read-only").map((choice) => (
-            <ChoiceRow
-              key={choice.access}
-              label={m(choice.label)}
-              description={m(choice.description)}
-              selected={choice.access === access}
-              disabled={busy}
-              onPress={() => setAccess(choice.access)}
-            />
-          ))}
+        <GroupedSection>
+          <ChoiceRow
+            label={m(msg("What agents here may do there"))}
+            description={accessChoices
+              .filter((choice) => choice.access === access)
+              .map((choice) => m(choice.label))
+              .join()}
+            opensList
+            disabled={busy}
+            onPress={() => void chooseAccess()}
+          />
         </GroupedSection>
       ) : null}
       {project.picker}

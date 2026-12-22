@@ -33,9 +33,13 @@ import { useEnvironmentScope } from "../../state/session";
 import { threadHandoffEnvironment, useCanMoveThreads } from "../../state/threadHandoff";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { threadHasQueuedMessages, useQueuedThreadKeys } from "../../state/use-thread-outbox";
+import { SettingsRow } from "../settings/components/SettingsRow";
 import { SettingsSection } from "../settings/components/SettingsSection";
 import { LINK_ACCESS_CHOICES } from "./LinkRequestCard";
 import { useHandoffProject } from "./useHandoffProject";
+
+// A thread cannot be moved over a read-only link.
+const accessChoices = LINK_ACCESS_CHOICES.filter((choice) => choice.access !== "read-only");
 
 /** Picks the machine a thread moves to, linking it first when needed, and starts the move. */
 export function ThreadHandoffForm(props: {
@@ -97,7 +101,9 @@ export function ThreadHandoffForm(props: {
   const needsProject =
     checked.data !== null &&
     suggestedProject === undefined &&
-    (chosen?.toLink ? checked.data.scratch !== true : option?.projectSelectionRequired === true);
+    (chosen?.toLink
+      ? mayMint && checked.data.scratch !== true
+      : option?.projectSelectionRequired === true);
   const project = useHandoffProject(
     props.threadRef,
     chosen?.environmentId,
@@ -106,13 +112,16 @@ export function ThreadHandoffForm(props: {
     option?.projectChoices,
     request?.id,
   );
+  // An answer from before the machine was linked has no option for it; a new one is on its way.
+  const checking = checked.data === null || (chosen?.toLink === null && option === undefined);
   const ready =
     chosen !== undefined &&
-    checked.data !== null &&
-    (chosen.toLink !== null ? mayMint : option !== undefined) &&
+    !checking &&
+    (chosen.toLink === null || mayMint) &&
     (needsProject
       ? project.projectId !== undefined || project.clone !== undefined
-      : suggestedProject !== undefined || (option?.reason ?? null) === null);
+      : (option?.reason ?? null) === null ||
+        (suggestedProject !== undefined && option?.projectSelectionRequired === true));
 
   const move = async () => {
     if (chosen === undefined || inFlight.current) return;
@@ -138,6 +147,7 @@ export function ThreadHandoffForm(props: {
         stop(failure);
         return;
       }
+      linked.refresh();
       // Linking took a while: the sheet may be closed, and a message queued here meanwhile would
       // be stranded by the move.
       if ((sheet && !sheet.isOpen()) || threadHasQueuedMessages(threadKey)) {
@@ -181,15 +191,17 @@ export function ThreadHandoffForm(props: {
           ? null
           : chosen.toLink !== null && !mayMint
             ? gt`This device may not create a link on ${{ machine: chosen.label }}. Link it from Settings on a device that can.`
-            : checked.data === null
+            : checking
               ? checked.error === null
                 ? gt`Checking ${{ machine: chosen.label }}…`
                 : null
-              : !ready || project.clone !== undefined
-                ? (option?.reason ?? gt`No project is available on this machine.`)
-                : request === undefined && shell !== null && threadMoveWaits(shell)
-                  ? gt`The thread is working. It moves once that work finishes.`
-                  : null;
+              : (!ready || project.clone !== undefined) && option?.reason
+                ? option.reason
+                : !ready && project.picker === null
+                  ? gt`No project is available on this machine.`
+                  : request === undefined && shell !== null && threadMoveWaits(shell)
+                    ? gt`The thread is working. It moves once that work finishes.`
+                    : null;
 
   return (
     <>
@@ -212,21 +224,26 @@ export function ThreadHandoffForm(props: {
         </SettingsSection>
       ) : null}
       {chosen?.toLink && mayMint ? (
-        <SettingsSection title={gt`What agents here may do there`}>
-          {/* A thread cannot be moved over a read-only link. */}
-          {LINK_ACCESS_CHOICES.filter((choice) => choice.access !== "read-only").map(
-            (choice, index) => (
-              <ListChoiceRow
-                key={choice.access}
-                label={m(choice.label)}
-                description={m(choice.description)}
-                selected={choice.access === access}
-                separated={index > 0}
-                disabled={busy}
-                onPress={() => setAccess(choice.access)}
-              />
-            ),
-          )}
+        <SettingsSection>
+          <SettingsRow
+            icon="lock"
+            label={gt`What agents here may do there`}
+            value={accessChoices
+              .filter((choice) => choice.access === access)
+              .map((choice) => m(choice.label))
+              .join()}
+            valuePosition="below"
+            disabled={busy}
+            onPress={() =>
+              Dialog.choose(
+                gt`What agents here may do there`,
+                accessChoices.map((choice) => ({
+                  text: `${m(choice.label)} · ${m(choice.description)}`,
+                  onPress: () => setAccess(choice.access),
+                })),
+              )
+            }
+          />
         </SettingsSection>
       ) : null}
       {project.picker}

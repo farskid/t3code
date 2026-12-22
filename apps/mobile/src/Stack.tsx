@@ -867,7 +867,7 @@ const RootStackConfig = createWorkspaceStackNavigator({
     }),
     ThreadHandoff: createNativeStackScreen({
       screen: ThreadHandoffSheet,
-      options: sheetRoute({ detent: 0.5, androidMaxDetent: 0.9 }),
+      options: sheetRoute({ detent: 0.6, androidMaxDetent: 0.9 }),
     }),
     GitOverview: createNativeStackScreen({
       screen: GitOverviewSheet,

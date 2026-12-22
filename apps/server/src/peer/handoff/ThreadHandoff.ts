@@ -1313,6 +1313,8 @@ const make = Effect.gen(function* () {
 
   const start: ThreadHandoff["Service"]["start"] = Effect.fn("ThreadHandoff.start")(
     function* (input) {
+      // Asking the other machine takes a while. A message sent meanwhile already counts as new.
+      const acceptedAt = DateTime.formatIso(yield* DateTime.now);
       const records = yield* threads
         .getThreadRecords(input.threadId, ["runs"])
         .pipe(Effect.mapError(notFound));
@@ -1390,13 +1392,14 @@ const make = Effect.gen(function* () {
       return yield* Effect.gen(function* () {
         const waits = busy || (yield* subagentsStillWork(input.threadId));
         const moving: OrchestrationV2ThreadHandoff = waits
-          ? { state: "pending", ...base, acceptedAt: DateTime.formatIso(yield* DateTime.now) }
+          ? { state: "pending", ...base, acceptedAt }
           : { state: "departing", ...base };
         yield* setHandoff(input.threadId, current, moving, moving.state, undefined, request?.id);
         if (request === undefined) {
           yield* closeOpenRequests(input.threadId).pipe(Effect.ignoreCause({ log: true }));
         }
         if (waits) {
+          waiting.add(input.threadId);
           // The work may have ended while the other machine was asked about its projects.
           yield* settle(input.threadId);
           const settled = yield* threads
@@ -1478,15 +1481,20 @@ const make = Effect.gen(function* () {
     },
   );
 
-  /** Moves still waiting for work. A subagent can end without a turn that would settle its move. */
+  /**
+   * Moves to look at again soon: a subagent can end without a turn that would settle its thread's
+   * move, and a failed read says nothing. A read that finds no waiting move drops it.
+   */
   const waiting = new Set<ThreadId>();
 
   /** A pending move whose work ended departs; one a restart cut short is settled. */
   const settle = Effect.fn("ThreadHandoff.settle")(
     function* (threadId: ThreadId) {
       // Every ended turn settles its thread; read history only when a move is pending.
-      waiting.delete(threadId);
       const shell = yield* threads.getThreadRecords(threadId, []);
+      if (shell.thread.handoff?.state !== "pending" || shell.thread.deletedAt !== null) {
+        waiting.delete(threadId);
+      }
       if (shell.thread.handoff === undefined) return;
       if (shell.thread.handoff.state === "pending") {
         const records = yield* threads.getThreadRecords(threadId, ["runs", "messages"], {
@@ -1494,9 +1502,11 @@ const make = Effect.gen(function* () {
         });
         const handoff = records.thread.handoff;
         if (handoff?.state !== "pending") return;
-        // Unarchiving settles it again.
-        if (records.thread.archivedAt !== null) return;
-        waiting.add(threadId);
+        if (records.thread.archivedAt !== null) {
+          // Unarchiving settles it again.
+          waiting.delete(threadId);
+          return;
+        }
         const live = records.runs.some(
           (run) =>
             run.status === "running" ||
@@ -1521,7 +1531,6 @@ const make = Effect.gen(function* () {
         );
         if (writtenSince || (yield* hasQueuedInstructions(threadId, records.runs))) {
           yield* setHandoff(threadId, "pending", null, "cancel-by-user", handoff.handoffId);
-          waiting.delete(threadId);
           return;
         }
         // A subagent's queued report runs as a turn of its own first, so the move brings it.
@@ -1533,7 +1542,6 @@ const make = Effect.gen(function* () {
         }
         const { acceptedAt: _accepted, ...moving } = handoff;
         yield* setHandoff(threadId, "pending", { ...moving, state: "departing" }, "departing");
-        waiting.delete(threadId);
       }
       const now = yield* threads.getThreadRecords(threadId, []);
       if (now.thread.handoff?.state === "departing") {
@@ -1550,7 +1558,10 @@ const make = Effect.gen(function* () {
         // Moves a restart cut short, or that were waiting for a turn that ended meanwhile.
         yield* Effect.forEach(
           Option.getOrUndefined(snapshot)?.threadIds ?? [],
-          (threadId) => settle(threadId).pipe(Effect.forkIn(handoffs)),
+          (threadId) => {
+            waiting.add(threadId);
+            return settle(threadId).pipe(Effect.forkIn(handoffs));
+          },
           { discard: true },
         );
         // Turns that ended from the snapshot on, during that sweep included, still settle.
