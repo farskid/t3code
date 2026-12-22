@@ -1004,7 +1004,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const transcripts = {
           duplicate: `{"cwd":${JSON.stringify(firstKey)},"cwd":${JSON.stringify(lastKey)}}\n`,
           noisy: `\nnot json\n{"type":"summary"}\r\n${claudeSessionLine(noisy)}`,
-          // Blank lines count toward the 1,000 records read from one transcript.
+          // A cwd after many blank records still belongs to the project.
           budgeted: `${"{}\n\n".repeat(499)}{}\n${claudeSessionLine(budgeted)}`,
           overBudget: `${"{}\n\n".repeat(500)}${claudeSessionLine(overBudget)}`,
         };
@@ -1019,9 +1019,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const result = yield* runScan({ claudeHomePath, codexHomePath });
 
         expect(result.candidates.map((candidate) => candidate.path).toSorted()).toEqual(
-          [firstKey, noisy, budgeted].toSorted(),
+          [firstKey, noisy, budgeted, overBudget].toSorted(),
         );
-        expect(result.truncated).toBe(true);
+        expect(result.truncated).toBeUndefined();
       }),
     );
 
@@ -1158,7 +1158,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       }),
     );
 
-    it.effect("imports recent Claude, Codex, and Pi sessions for the selected project only", () =>
+    it.effect("imports Claude, Codex, and Pi sessions for the selected project only", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
@@ -1228,6 +1228,37 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
             }),
           ].join("\n"),
           mtimeMs: nowMs - 60 * 60 * 1000,
+        });
+        yield* writeTranscript({
+          filePath: path.join(
+            codexHomePath,
+            "sessions",
+            "2026",
+            "07",
+            "01",
+            "rollout-codex-old.jsonl",
+          ),
+          contents: [
+            encodeTranscriptRecord({
+              type: "session_meta",
+              payload: { id: "codex-old", cwd: workspace },
+            }),
+            encodeTranscriptRecord({
+              type: "event_msg",
+              timestamp: "2026-07-01T10:00:00.000Z",
+              payload: { type: "user_message", message: "Old Codex prompt" },
+            }),
+            encodeTranscriptRecord({
+              type: "response_item",
+              timestamp: "2026-07-01T10:01:00.000Z",
+              payload: {
+                type: "message",
+                role: "assistant",
+                content: [{ type: "output_text", text: "Old Codex answer" }],
+              },
+            }),
+          ].join("\n"),
+          mtimeMs: nowMs - 54 * 24 * 60 * 60 * 1000,
         });
         const piMessage = (
           id: string,
@@ -1311,12 +1342,16 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           "codex-recent",
           "claude-recent",
           "pi-v1",
+          "claude-old",
+          "codex-old",
         ]);
         expect(threads.map((thread) => thread.messages.map((message) => message.text))).toEqual([
           ["Plan the change", "Active answer"],
           ["Review this code", "Looks good"],
           ["Fix the project", "Done"],
           ["Legacy prompt", "Legacy answer"],
+          ["Fix the project", "Done"],
+          ["Old Codex prompt", "Old Codex answer"],
         ]);
         expect(threads[0]).toMatchObject({ source: "pi", title: "Pi refactor" });
       }),
@@ -1576,7 +1611,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       }),
     );
 
-    it.effect("counts a rewound Codex thread once in discovery and the 100-thread import", () =>
+    it.effect("counts a rewound Codex thread once in discovery and import", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
@@ -1656,7 +1691,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         }),
     );
 
-    it.effect("excludes Codex subagents from discovery and the recent-thread budget", () =>
+    it.effect("excludes Codex subagents from discovery and import", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
@@ -1670,7 +1705,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           { subagent: { other: "guardian" } },
           { subAgent: "compact" },
         ];
-        // Newer subagents would exhaust the 100-transcript import budget before any parent.
+        // Newer subagents must not hide the parent sessions that follow them.
         const sources = [
           ...Array.from({ length: 100 }, (_, index) => subagentSources[index % 4]),
           "vscode",
@@ -1801,7 +1836,66 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       }),
     );
 
-    it.effect("repeated imports reach older transcripts behind already-imported ones", () =>
+    it.effect("imports a Codex session with more than 200 messages in full", () =>
+      Effect.gen(function* () {
+        const path = yield* Path.Path;
+        const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
+        yield* TestClock.setTime(nowMs);
+        const claudeHomePath = yield* makeTempDir("t3code-long-codex-claude-");
+        const codexHomePath = yield* makeTempDir("t3code-long-codex-home-");
+        const workspace = yield* makeTempDir("t3code-long-codex-workspace-");
+        const sessionId = "019a5f00-0000-7000-8000-000000000201";
+        const messageCount = 201;
+        yield* writeTranscript({
+          filePath: path.join(
+            codexHomePath,
+            "sessions",
+            "2026",
+            "08",
+            "24",
+            `rollout-${sessionId}.jsonl`,
+          ),
+          contents: [
+            encodeTranscriptRecord({
+              type: "session_meta",
+              payload: { id: sessionId, cwd: workspace },
+            }),
+            ...Array.from({ length: messageCount }, (_, index) =>
+              index % 2 === 0
+                ? encodeTranscriptRecord({
+                    type: "event_msg",
+                    timestamp: `2026-08-24T10:${String(Math.floor(index / 2)).padStart(2, "0")}:00.000Z`,
+                    payload: { type: "user_message", message: `Prompt ${index}` },
+                  })
+                : encodeTranscriptRecord({
+                    type: "response_item",
+                    timestamp: `2026-08-24T10:${String(Math.floor(index / 2)).padStart(2, "0")}:01.000Z`,
+                    payload: {
+                      type: "message",
+                      role: "assistant",
+                      content: [{ type: "output_text", text: `Answer ${index}` }],
+                    },
+                  }),
+            ),
+          ].join("\n"),
+          mtimeMs: nowMs - 60 * 60 * 1000,
+        });
+
+        const threads = yield* runRecentThreads({
+          claudeHomePath,
+          codexHomePath,
+          workspaceRoot: workspace,
+        });
+
+        expect(threads).toHaveLength(1);
+        expect(threads[0]?.omittedMessageCount).toBe(0);
+        expect(threads[0]?.messages).toHaveLength(messageCount);
+        expect(threads[0]?.messages[0]?.text).toBe("Prompt 0");
+        expect(threads[0]?.messages.at(-1)?.text).toBe("Prompt 200");
+      }),
+    );
+
+    it.effect("imports more than 100 Claude sessions for one project in one pass", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
@@ -1816,8 +1910,6 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         for (const [index, sessionId] of sessionIds.entries()) {
           yield* writeTranscript({
             filePath: path.join(claudeHomePath, "projects", "p", `${sessionId}.jsonl`),
-            // 999 cwd-less records cost 1,000 metadata records, so 100 newer transcripts
-            // exhaust MAX_METADATA_RECORDS_PER_SOURCE.
             contents:
               "{}\n".repeat(999) +
               `${encodeTranscriptRecord({
@@ -1831,47 +1923,13 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           });
         }
 
-        const completed: Array<AgentSessionImportSource> = [];
-        const imported = yield* Effect.gen(function* () {
-          const scanner = yield* AgentSessionScanner.AgentSessionScanner;
-          const runtimes = yield* ProviderSessionRuntime.ProviderSessionRuntimeRepository;
-          while (true) {
-            const outcomes = yield* scanner
-              .recentThreads(workspace, completed)
-              .pipe(Stream.runCollect);
-            const added = Array.from(outcomes).flatMap((outcome) =>
-              outcome._tag === "Importable" ? [outcome.source] : [],
-            );
-            if (added.length === 0) return completed;
-            completed.push(...added);
-            for (const source of added) {
-              const threadId = ThreadId.make(
-                `import:${source.providerInstanceId}:${source.providerSessionId}`,
-              );
-              yield* runtimes.upsert({
-                threadId,
-                providerName: source.provider,
-                providerInstanceId: source.providerInstanceId,
-                adapterKey: source.provider,
-                runtimeMode: "full-access",
-                status: "stopped",
-                lastSeenAt: "2026-01-01T00:00:00.000Z",
-                resumeCursor: null,
-                runtimePayload: { cwd: workspace },
-              });
-              yield* runtimes.recordImportedTranscript({ threadId, source });
-            }
-          }
-        }).pipe(
-          Effect.provide(
-            layerScannerTest({
-              claudeHomePath,
-              codexHomePath,
-            }),
-          ),
-        );
+        const imported = yield* runRecentThreads({
+          claudeHomePath,
+          codexHomePath,
+          workspaceRoot: workspace,
+        });
 
-        expect(imported.map((source) => source.providerSessionId).toSorted()).toEqual(sessionIds);
+        expect(imported.map((thread) => thread.providerSessionId).toSorted()).toEqual(sessionIds);
       }),
     );
 
@@ -1968,7 +2026,6 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
               message: { role: "assistant", model: "claude-opus-5-5", content: "First reply" },
             }),
             ...Array.from({ length: 200 }, () => commandOutput),
-            // Small tool records exceed the real 32 MiB selected-history budget in aggregate.
             ...Array.from({ length: 20_000 }, () => toolResult),
             record({ type: "user", message: { role: "user", content: "Latest prompt" } }),
             record({
@@ -2061,8 +2118,8 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")(
 );
 
 describe("parseAgentSessionTranscript", () => {
-  it.each([200, 201])(
-    "counts only omitted conversation messages for a %s-message Claude transcript",
+  it.each([200, 201, 510])(
+    "keeps every conversation message for a %s-message Claude transcript",
     (count) => {
       const thread = AgentSessionScanner.parseAgentSessionTranscript({
         contents: [
@@ -2096,8 +2153,8 @@ describe("parseAgentSessionTranscript", () => {
         lastActiveAtMs: Date.parse("2026-08-24T12:00:00.000Z"),
       });
 
-      expect(thread?.omittedMessageCount).toBe(Math.max(0, count - 200));
-      expect(thread?.messages).toHaveLength(Math.min(200, count));
+      expect(thread?.omittedMessageCount).toBe(0);
+      expect(thread?.messages).toHaveLength(count);
       expect(thread?.messages[0]?.text).toBe("Message 0");
       expect(thread?.messages.at(-1)?.text).toBe(`Message ${count - 1}`);
     },
