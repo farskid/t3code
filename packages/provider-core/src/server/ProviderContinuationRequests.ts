@@ -52,7 +52,9 @@ export class ProviderContinuationRequests extends Context.Reference<{
   readonly offer: (request: ProviderContinuationRequest) => Effect.Effect<void>;
   readonly take: Effect.Effect<ProviderContinuationRequest>;
   readonly takeTracked?: Effect.Effect<TrackedProviderContinuationRequest>;
-  /** Ends once every request offered for the thread has settled. Undefined when none is open. */
+  /** Counts a run that is on its way for the thread. Call the result once it is active or failed. */
+  readonly track?: (threadId: ThreadId) => () => void;
+  /** Ends when the next run on its way for the thread settles. Undefined when there is none. */
   readonly settled?: (threadId: ThreadId) => Effect.Effect<void> | undefined;
 }>("@t3tools/provider-core/server/ProviderContinuationRequests", {
   defaultValue: () => ({ offer: () => Effect.void, take: Effect.never }),
@@ -64,16 +66,17 @@ export const layer = Layer.effect(
     const quiescence = yield* Quiescence;
     const queue = yield* Queue.unbounded<TrackedProviderContinuationRequest>();
     const takeTracked = Queue.take(queue);
-    const open = new Map<ThreadId, { count: number; readonly settled: Deferred.Deferred<void> }>();
+    const open = new Map<ThreadId, { count: number; next: Deferred.Deferred<void> }>();
     const track = (threadId: ThreadId) => {
-      const entry = open.get(threadId) ?? { count: 0, settled: Deferred.makeUnsafe<void>() };
+      const entry = open.get(threadId) ?? { count: 0, next: Deferred.makeUnsafe<void>() };
       entry.count += 1;
       open.set(threadId, entry);
       return () => {
+        const settled = entry.next;
         entry.count -= 1;
-        if (entry.count > 0) return;
-        open.delete(threadId);
-        Deferred.doneUnsafe(entry.settled, Exit.void);
+        entry.next = Deferred.makeUnsafe<void>();
+        if (entry.count === 0) open.delete(threadId);
+        Deferred.doneUnsafe(settled, Exit.void);
       };
     };
     return {
@@ -100,9 +103,10 @@ export const layer = Layer.effect(
         return request;
       }),
       takeTracked,
+      track,
       settled: (threadId: ThreadId) => {
         const entry = open.get(threadId);
-        return entry === undefined ? undefined : Deferred.await(entry.settled);
+        return entry === undefined ? undefined : Deferred.await(entry.next);
       },
     };
   }),
