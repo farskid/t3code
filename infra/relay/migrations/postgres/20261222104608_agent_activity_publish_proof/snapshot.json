@@ -1,0 +1,63 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "f885da78-6b7a-4777-abc5-6a2e4dac186d",
+  "prevIds": ["17d0f0d6-803a-4a77-a252-7a0fc96c8707"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "relay_agent_activity_rows", "last_proof_iat"],
+      "writes": [
+        "s|col|public.relay_agent_activity_rows.last_proof_iat",
+        "n|col|public.relay_agent_activity_rows.last_proof_iat",
+        "e|col|public.relay_agent_activity_rows.last_proof_iat"
+      ],
+      "reads": ["n|tbl|public.relay_agent_activity_rows", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "relay_agent_activity_rows", "last_proof_jtis"],
+      "writes": [
+        "s|col|public.relay_agent_activity_rows.last_proof_jtis",
+        "n|col|public.relay_agent_activity_rows.last_proof_jtis",
+        "e|col|public.relay_agent_activity_rows.last_proof_jtis"
+      ],
+      "reads": ["n|tbl|public.relay_agent_activity_rows", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_agent_activity_rows",
+        "name": "last_proof_iat",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_agent_activity_rows",
+        "name": "last_proof_jtis",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

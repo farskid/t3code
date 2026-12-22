@@ -1,0 +1,2 @@
+ALTER TABLE "relay_agent_activity_rows" ADD COLUMN "last_proof_iat" integer;--> statement-breakpoint
+ALTER TABLE "relay_agent_activity_rows" ADD COLUMN "last_proof_jtis" text[];
